@@ -667,11 +667,15 @@
         pendingOrderDraft = null;
       }
     }
-
     async function checkSubgramSubscription() {
       const userId = tgUser.id ? Number(tgUser.id) : 0;
-      // Если открыто вне Telegram (в обычном браузере без ID) — пропускаем для теста
-      if (!userId) return true;
+      if (!userId) {
+        if (isSubgramTaskMode) {
+          notify("⚠️ Откройте игру через Telegram-бота");
+          return false;
+        }
+        return true;
+      }
 
       try {
         const res = await fetch("https://subgram.ru", {
@@ -689,15 +693,22 @@
         });
 
         const data = await res.json();
+        const sponsors = data.additional?.sponsors || new Array();
 
-        // Если статус 'ok' или спонсоров нет — пропускаем вывод
-        if (data.status === "ok" || !data.additional?.sponsors || data.additional.sponsors.length === 0) {
+        if (isSubgramTaskMode && sponsors.length === 0 && !window._subgramOpened) {
+          notify("⏳ Спонсорских каналов пока нет (площадка на модерации)");
+          isSubgramTaskMode = false;
+          return false;
+        }
+
+        if (data.status === "ok" || sponsors.length === 0) {
+          window._subgramOpened = false;
           return true;
         }
 
-        // Иначе показываем каналы спонсоров
+        window._subgramOpened = true;
         const linksBox = document.getElementById("subgram-links");
-        linksBox.innerHTML = data.additional.sponsors.map((sp, i) => {
+        linksBox.innerHTML = sponsors.map((sp, i) => {
           const url = sp.link || sp.url || "#";
           const title = sp.title || sp.name || `Канал спонсора #${i + 1}`;
           return `<button onclick="openSponsorLink('${url}')">📢 ${title}</button>`;
@@ -706,7 +717,11 @@
         document.getElementById("subgram-modal").style.display = "flex";
         return false;
       } catch (e) {
-        // Если API временно недоступно — не блокируем игрока
+        if (isSubgramTaskMode) {
+          notify("⚠️ Ошибка связи с Subgram. Попробуйте позже.");
+          isSubgramTaskMode = false;
+          return false;
+        }
         return true;
       }
     }
