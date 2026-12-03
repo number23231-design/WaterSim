@@ -146,7 +146,47 @@
     <div id="trader-list"></div>
     <button class="gold" onclick="sellAllHarvest()">💰 Продать весь урожай сразу</button>
   </div>
+  <!-- ВКЛАДКА: ЗАДАНИЯ -->
+  <div id="tab-tasks" class="tab">
+    <h2>📋 Задания и Награды</h2>
 
+    <div class="card" style="border-color: var(--accent);">
+      <h3>📢 Подписка на спонсоров</h3>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+        Подпишись на каналы спонсоров и получи <b style="color:var(--gold)">+15 🪙</b> (доступно раз в 24 часа).
+      </p>
+      <button class="green" id="btn-task-subgram" onclick="startSubgramTask()">Выполнить (+15 🪙)</button>
+    </div>
+
+    <h3>🏆 Игровые достижения</h3>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+        <b>🌱 Первый урожай (1/1)</b>
+        <span style="color:var(--gold); font-size:12px;">+5 🪙</span>
+      </div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:8px;">Собери любой урожай с грядки 1 раз. Прогресс: <b id="prog-h1">0</b>/1</p>
+      <button id="btn-ach-h1" onclick="claimAchievement('h1', 5)">Забрать награду</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+        <b>🌾 Опытный фермер (15 шт.)</b>
+        <span style="color:var(--gold); font-size:12px;">+25 🪙</span>
+      </div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:8px;">Собери урожай с грядок 15 раз. Прогресс: <b id="prog-h15">0</b>/15</p>
+      <button id="btn-ach-h15" onclick="claimAchievement('h15', 25)">Забрать награду</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+        <b>🔧 Инженер (3 апгрейда)</b>
+        <span style="color:var(--gold); font-size:12px;">+20 🪙</span>
+      </div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:8px;">Сделай 3 любых улучшения бака, скорости или КД. Прогресс: <b id="prog-upg3">0</b>/3</p>
+      <button id="btn-ach-upg3" onclick="claimAchievement('upg3', 20)">Забрать награду</button>
+    </div>
+  </div>
   <!-- 4. ВКЛАДКА: МАГАЗИН, ПРОМОКОДЫ И СТАТУС ЗАЯВОК -->
   <div id="tab-shop" class="tab">
     <h2>🛒 Магазин и Промокоды</h2>
@@ -224,6 +264,7 @@
     <div class="nav-btn active" onclick="switchTab('hose', this)"><span>🚿</span>Шланг</div>
     <div class="nav-btn" onclick="switchTab('garden', this)"><span>🌱</span>Грядки</div>
     <div class="nav-btn" onclick="switchTab('trader', this)"><span>👨‍🌾</span>Торговец</div>
+        <div class="nav-btn" onclick="switchTab('tasks', this)"><span>📋</span>Задания</div>
     <div class="nav-btn" onclick="switchTab('shop', this)"><span>🛒</span>Магазин</div>
     <div class="nav-btn" id="nav-admin" style="display:none;" onclick="switchTab('admin', this)"><span>👑</span>Админ</div>
   </div>
@@ -257,6 +298,9 @@
       speedLevel: 1,
       cdLevel: 1,
       nextHoseTime: 0,
+            nextSubTaskTime: 0,
+      totalHarvests: 0,
+      claimedAch: new Array(),
       bag: { wheat: 0, radish: 0, onion: 0, tomato: 0 },
       plots: new Array(
         { unlocked: true,  crop: null, watered: 0 },
@@ -438,6 +482,7 @@
 
       if (p.watered >= c.need) {
         state.bag[p.crop] = (state.bag[p.crop] || 0) + 1;
+                state.totalHarvests = (state.totalHarvests || 0) + 1;
         p.crop = null;
         p.watered = 0;
         notify(`${c.icon} ${c.name} (+1 шт.) отправлена к Торговцу!`);
@@ -485,6 +530,45 @@
       total = Math.round(total * 10) / 10;
       state.coins += total;
       notify(`💰 Весь урожай (${items} шт.) продан за ${total} 🪙!`);
+      save();
+    }
+        // === ЗАДАНИЯ (SUBGRAM + ДОСТИЖЕНИЯ) ===
+    let isSubgramTaskMode = false;
+
+    async function startSubgramTask() {
+      if (Date.now() < (state.nextSubTaskTime || 0)) {
+        return notify("⏳ Задание уже выполнено! Попробуй позже.");
+      }
+      isSubgramTaskMode = true;
+      const ok = await checkSubgramSubscription();
+      if (ok) {
+        completeSubgramTaskReward();
+      }
+    }
+
+    function completeSubgramTaskReward() {
+      isSubgramTaskMode = false;
+      state.coins += 15;
+      state.nextSubTaskTime = Date.now() + 24 * 60 * 60 * 1000;
+      notify("🎉 Задание выполнено! Получено +15 🪙");
+      save();
+    }
+
+    function claimAchievement(id, reward) {
+      const claimed = state.claimedAch || new Array();
+      if (claimed.includes(id)) return notify("✅ Награда уже получена");
+
+      const harvests = state.totalHarvests || 0;
+      const upgs = (state.tankLevel - 1) + (state.speedLevel - 1) + (state.cdLevel - 1);
+
+      if (id === "h1" && harvests < 1) return notify("❌ Сначала собери 1 урожай");
+      if (id === "h15" && harvests < 15) return notify("❌ Нужно собрать 15 урожаев");
+      if (id === "upg3" && upgs < 3) return notify("❌ Нужно сделать 3 улучшения");
+
+      claimed.push(id);
+      state.claimedAch = claimed;
+      state.coins += reward;
+      notify(`🏆 Достижение выполнено! +${reward} 🪙`);
       save();
     }
     // === ПРОМОКОДЫ ===
@@ -639,15 +723,18 @@
       document.getElementById("subgram-modal").style.display = "none";
       pendingOrderDraft = null;
     }
-
     async function recheckSubgram() {
-      if (!pendingOrderDraft) return;
+      if (!pendingOrderDraft && !isSubgramTaskMode) return;
       notify("⏳ Проверяем подписки...");
       const ok = await checkSubgramSubscription();
       if (ok) {
         document.getElementById("subgram-modal").style.display = "none";
-        await finalizeOrderCreation(pendingOrderDraft);
-        pendingOrderDraft = null;
+        if (isSubgramTaskMode) {
+          completeSubgramTaskReward();
+        } else if (pendingOrderDraft) {
+          await finalizeOrderCreation(pendingOrderDraft);
+          pendingOrderDraft = null;
+        }
       } else {
         notify("❌ Вы подписались ещё не на все каналы!");
       }
@@ -926,6 +1013,45 @@
           </div>
         `;
       }).join("");
+            // Отрисовка вкладки Задания
+      const subBtn = document.getElementById("btn-task-subgram");
+      if (subBtn) {
+        const subLeft = (state.nextSubTaskTime || 0) - Date.now();
+        if (subLeft > 0) {
+          const hrs = Math.floor(subLeft / 3600000);
+          const mins = Math.floor((subLeft % 3600000) / 60000).toString().padStart(2, "0");
+          subBtn.disabled = true;
+          subBtn.className = "gray";
+          subBtn.innerText = `⏳ Доступно через ${hrs}ч ${mins}м`;
+        } else {
+          subBtn.disabled = false;
+          subBtn.className = "green";
+          subBtn.innerText = "📢 Подписаться (+15 🪙)";
+        }
+
+        const harvests = state.totalHarvests || 0;
+        const upgs = (state.tankLevel - 1) + (state.speedLevel - 1) + (state.cdLevel - 1);
+        const claimed = state.claimedAch || new Array();
+
+        document.getElementById("prog-h1").innerText = Math.min(harvests, 1);
+        document.getElementById("prog-h15").innerText = Math.min(harvests, 15);
+        document.getElementById("prog-upg3").innerText = Math.min(upgs, 3);
+
+        const updateAchBtn = (btnId, achId, done) => {
+          const b = document.getElementById(btnId);
+          if (claimed.includes(achId)) {
+            b.disabled = true; b.className = "gray"; b.innerText = "✅ Получено";
+          } else if (done) {
+            b.disabled = false; b.className = "gold"; b.innerText = "🎁 Забрать награду";
+          } else {
+            b.disabled = true; b.className = "gray"; b.innerText = "В процессе...";
+          }
+        };
+
+        updateAchBtn("btn-ach-h1", "h1", harvests >= 1);
+        updateAchBtn("btn-ach-h15", "h15", harvests >= 15);
+        updateAchBtn("btn-ach-upg3", "upg3", upgs >= 3);
+      }
     }
 
     init();
