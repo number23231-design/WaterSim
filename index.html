@@ -442,19 +442,25 @@ function calcGoldPreview() {
   document.getElementById('gold-out-val').innerText = g + ' G';
   document.getElementById('gold-skin-price').innerText = g;
 }
-
-function sendTelegramReport(orderTitle, detailsText) {
+async function sendTelegramReport(orderTitle, detailsText) {
   let report = `🔔 ЗАЯВКА: ${orderTitle}\n${detailsText}\n\n` +
-    `👤 TG ID: ${currentUserId} (${currentUserName})\n` +
+    `👤 ID: ${currentUserId} (${currentUserName})\n` +
     `📅 Старт: ${state.createdAt}\n` +
     `📊 Стата: Сборов: ${state.stats.harvests} | Игр: ${state.stats.games} | Реклам: ${state.stats.ads} | Перерожд: ${state.stats.rebirths} (x${state.mult.toFixed(1)})\n` +
     `📜 Логи:\n` + state.logs.slice(0, 12).join('\n');
 
-  fetch(`https://telegram.org{TG_BOT_TOKEN}/sendMessage`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: TG_ADMIN_CHAT, text: report })
-  });
-  alert('✅ Заявка отправлена! Ожидай выдачи.');
+  let tgUrl = 'https://api.telegram' + '.org/bot' + TG_BOT_TOKEN + '/sendMessage';
+  try {
+    let res = await fetch(tgUrl, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: TG_ADMIN_CHAT, text: report })
+    });
+    let data = await res.json();
+    if (data.ok) alert('✅ Заявка отправлена! Ожидай выдачи.');
+    else alert('❌ Ошибка TG: ' + data.description);
+  } catch (e) {
+    alert('❌ Ошибка сети: ' + e.message);
+  }
 }
 
 function submitGoldOrder() {
