@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Симулятор Полива</title>
 <script src="https://telegram.org"></script>
+ <script src="https://adsgram.ai"></script>
 <style>
   * { box-sizing: border-box; font-family: sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; background: #0b132b; color: #e0e6ed; padding-bottom: 72px; }
@@ -375,11 +376,6 @@ function doRebirth() {
   addLog(`Перерождение! Бонус x${state.mult.toFixed(1)}`); saveGame(); renderPlots(); updateUI();
 }
 
-function watchRewardedCoins() {
-  state.stats.ads += 1; state.coins = +(state.coins + 3).toFixed(2);
-  addLog('Реклама в заданиях (+3💰)'); saveGame(); updateUI();
-  alert('✅ Реклама просмотрена! Начислено +3 💰');
-}
 function claimSubBonus() {
   if (state.subClaimed) return;
   window.open(MY_CHANNEL_LINK, '_blank');
@@ -418,18 +414,52 @@ function buyBoostCoins(type) {
   if (state.coins < 100) { alert('Не хватает 100 монет!'); return; }
   state.coins = +(state.coins - 100).toFixed(2); activateBoost(type, 'за 100💰');
 }
-function watchBoostAd(type) {
-  state.stats.ads += 1;
-  if (type === 'coin') {
-    state.adCoinCnt += 1;
-    if (state.adCoinCnt >= 2) { state.adCoinCnt = 0; activateBoost('coin', 'за 2 рекламы'); }
-    else addLog('Реклама на x2 монеты (1/2)');
-  } else {
-    state.adSpdCnt += 1;
-    if (state.adSpdCnt >= 2) { state.adSpdCnt = 0; activateBoost('speed', 'за 2 рекламы'); }
-    else addLog('Реклама на x2 шланг (1/2)');
+const ADSGRAM_BLOCK_ID = '63333';
+let adController = null;
+
+function showAdsgramVideo(onSuccess) {
+  if (!window.Adsgram) {
+    alert('⏳ Рекламный модуль загружается, попробуй через пару секунд.');
+    return;
   }
-  saveGame(); updateUI();
+  if (!adController) {
+    adController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+  }
+  adController.show().then((result) => {
+    if (result.done) {
+      onSuccess();
+    }
+  }).catch(() => {
+    alert('❌ Реклама не досмотрена до конца или сейчас нет доступных роликов.');
+  });
+}
+
+function watchRewardedCoins() {
+  showAdsgramVideo(() => {
+    state.stats.ads += 1;
+    state.coins = +(state.coins + 3).toFixed(2);
+    addLog('Реклама AdsGram в заданиях (+3💰)');
+    saveGame();
+    updateUI();
+    alert('✅ Реклама просмотрена! Начислено +3 💰');
+  });
+}
+
+function watchBoostAd(type) {
+  showAdsgramVideo(() => {
+    state.stats.ads += 1;
+    if (type === 'coin') {
+      state.adCoinCnt += 1;
+      if (state.adCoinCnt >= 2) { state.adCoinCnt = 0; activateBoost('coin', 'за 2 рекламы'); }
+      else addLog('Реклама AdsGram на x2 монеты (1/2)');
+    } else {
+      state.adSpdCnt += 1;
+      if (state.adSpdCnt >= 2) { state.adSpdCnt = 0; activateBoost('speed', 'за 2 рекламы'); }
+      else addLog('Реклама AdsGram на x2 шланг (1/2)');
+    }
+    saveGame();
+    updateUI();
+  });
 }
 function activateBoost(type, reason) {
   if (type === 'coin') { state.coinBoostEnd = Math.max(state.coinBoostEnd, Date.now()) + 300000; addLog(`x2 Монеты (${reason})`); }
