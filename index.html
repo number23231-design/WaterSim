@@ -508,12 +508,18 @@ async function adminCreatePromo() {
 }
 async function adminFindUser() {
   let id = document.getElementById('adm-search-id').value.trim();
-  if (!id) { alert('Впиши ID!'); return; }
-  let res = await fetch(`${FIREBASE_URL}/users/${id}.json`);
-  let u = await res.json();
   let box = document.getElementById('adm-user-info'); box.style.display = 'block';
-  if (!u) { box.innerText = 'Игрок не найден.'; return; }
-  box.innerText = `Монеты: ${u.coins} | Бонус: x${u.mult} | Бан: ${u.banned ? 'ДА' : 'НЕТ'}\nСтата: сборов ${u.stats?.harvests || 0}, игр ${u.stats?.games || 0}, реклам ${u.stats?.ads || 0}\nЛоги:\n${(u.logs || new Array()).slice(0, 8).join('\n')}`;
+  if (!id) { box.innerText = 'Впиши ID!'; return; }
+  box.innerText = 'Загрузка из базы...';
+  try {
+    let res = await fetch(`${FIREBASE_URL}/users/${id}.json`);
+    if (!res.ok) { box.innerText = 'Ошибка базы: ' + res.status + ' (URL: ' + FIREBASE_URL + ')'; return; }
+    let u = await res.json();
+    if (!u) { box.innerText = 'Игрок не найден в базе.'; return; }
+    box.innerText = `Монеты: ${u.coins} | Бонус: x${u.mult} | Бан: ${u.banned ? 'ДА' : 'НЕТ'}\nСтата: сборов ${u.stats?.harvests || 0}, игр ${u.stats?.games || 0}, реклам ${u.stats?.ads || 0}\nЛоги:\n${(u.logs || new Array()).slice(0, 8).join('\n')}`;
+  } catch (e) {
+    box.innerText = 'Ошибка сети: ' + e.message;
+  }
 }
 async function adminGiveCoins() {
   let id = document.getElementById('adm-search-id').value.trim();
