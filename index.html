@@ -207,7 +207,18 @@
       <div id="admin-orders-list"></div>
     </div>
   </div>
-
+  <!-- МОДАЛЬНОЕ ОКНО SUBGRAM (ОБЯЗАТЕЛЬНАЯ ПОДПИСКА) -->
+  <div id="subgram-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:300; padding:20px; align-items:center; justify-content:center;">
+    <div class="card" style="width:100%; max-width:400px; border:1px solid var(--accent);">
+      <h3 style="margin-bottom:6px;">📢 Обязательная подписка</h3>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+        Для оформления вывода подпишитесь на каналы наших спонсоров и нажмите «Проверить»:
+      </p>
+      <div id="subgram-links" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;"></div>
+      <button class="green" style="margin-bottom:8px;" onclick="recheckSubgram()">🔄 Проверить подписку</button>
+      <button class="gray" onclick="closeSubgramModal()">Отмена</button>
+    </div>
+  </div>
   <!-- Нижнее меню -->
   <div class="nav">
     <div class="nav-btn active" onclick="switchTab('hose', this)"><span>🚿</span>Шланг</div>
@@ -217,8 +228,9 @@
     <div class="nav-btn" id="nav-admin" style="display:none;" onclick="switchTab('admin', this)"><span>👑</span>Админ</div>
   </div>
   <script>
-    const CONFIG = {
+        const CONFIG = {
       ADMIN_CODE: "AD2306",
+      SUBGRAM_KEY: "62ac3d6decc814e8fd4320906a2ad7b7fc1b874041283d8fa5fb3db876",
       BASE_COOLDOWN_SEC: 300,
       MIN_COOLDOWN_SEC: 180,
       FIREBASE_URL: "https://water-sim-81e61-default-rtdb.firebaseio.com"
@@ -561,8 +573,90 @@
 
       await createFirebaseOrder("Звёзды TG", coinsCost, `${starsCount} ⭐`, target);
     }
+    let pendingOrderDraft = null;
 
     async function createFirebaseOrder(type, coins, rewardText, target) {
+      pendingOrderDraft = { type, coins, rewardText, target };
+      const ok = await checkSubgramSubscription();
+      if (ok) {
+        await finalizeOrderCreation(pendingOrderDraft);
+        pendingOrderDraft = null;
+      }
+    }
+
+    async function checkSubgramSubscription() {
+      const userId = tgUser.id ? Number(tgUser.id) : 0;
+      // Если открыто вне Telegram (в обычном браузере без ID) — пропускаем для теста
+      if (!userId) return true;
+
+      try {
+        const res = await fetch("https://subgram.ru", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Auth": CONFIG.SUBGRAM_KEY
+          },
+          body: JSON.stringify({
+            UserId: userId,
+            ChatId: userId,
+            first_name: tgUser.first_name || "Player",
+            username: tgUser.username || ""
+          })
+        });
+
+        const data = await res.json();
+
+        // Если статус 'ok' или спонсоров нет — пропускаем вывод
+        if (data.status === "ok" || !data.additional?.sponsors || data.additional.sponsors.length === 0) {
+          return true;
+        }
+
+        // Иначе показываем каналы спонсоров
+        const linksBox = document.getElementById("subgram-links");
+        linksBox.innerHTML = data.additional.sponsors.map((sp, i) => {
+          const url = sp.link || sp.url || "#";
+          const title = sp.title || sp.name || `Канал спонсора #${i + 1}`;
+          return `<button onclick="openSponsorLink('${url}')">📢 ${title}</button>`;
+        }).join("");
+
+        document.getElementById("subgram-modal").style.display = "flex";
+        return false;
+      } catch (e) {
+        // Если API временно недоступно — не блокируем игрока
+        return true;
+      }
+    }
+
+    function openSponsorLink(url) {
+      if (tg && url.includes("t.me")) {
+        tg.openTelegramLink(url);
+      } else {
+        window.open(url, "_blank");
+      }
+    }
+
+    function closeSubgramModal() {
+      document.getElementById("subgram-modal").style.display = "none";
+      pendingOrderDraft = null;
+    }
+
+    async function recheckSubgram() {
+      if (!pendingOrderDraft) return;
+      notify("⏳ Проверяем подписки...");
+      const ok = await checkSubgramSubscription();
+      if (ok) {
+        document.getElementById("subgram-modal").style.display = "none";
+        await finalizeOrderCreation(pendingOrderDraft);
+        pendingOrderDraft = null;
+      } else {
+        notify("❌ Вы подписались ещё не на все каналы!");
+      }
+    }
+
+    async function finalizeOrderCreation(draft) {
+      const { type, coins, rewardText, target } = draft;
+      if (state.coins < coins) return notify("❌ Недостаточно монет");
+
       state.coins -= coins;
       save();
 
@@ -585,7 +679,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(orderData)
         });
-        notify(`✅ Заявка на ${rewardText} отправлена!`);
+        notify(`✅ Подписка подтверждена! Заявка на ${rewardText} отправлена!`);
         syncMyOrders();
       } catch (e) {
         notify("⚠️ Ошибка отправки в Firebase");
