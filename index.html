@@ -59,14 +59,14 @@
   <div id="tab-hose" class="tab active">
     <div class="card">
       <h3>🚰 Набор воды</h3>
-      <p>Бесплатный шланг даёт: <b id="ui-hose-power">3</b> л (КД: 2 мин)</p>
+      <p>Бесплатный шланг: <b id="ui-hose-power">3</b> л (КД: 2 мин)</p>
       <button id="btn-free-water" onclick="getFreeWater()">Набрать бесплатно</button>
-      <button class="btn-gold" onclick="buyFullWater()">Заполнить рюкзак (20 💰)</button>
+      <button class="btn-gold" onclick="buyFullWater()">Полный рюкзак (20 💰)</button>
     </div>
 
     <div class="card">
       <h3>🛠️ Ручной насос</h3>
-      <p>Накачано: <b><span id="ui-pump-clicks">0</span> / <span id="ui-pump-req">200</span></b> кликов (+1 л)</p>
+      <p>Накачано: <b><span id="ui-pump-clicks">0</span> / <span id="ui-pump-req">200</span></b> (+1 л)</p>
       <div class="progress-bg"><div class="progress-fill" id="pump-bar"></div></div>
       <button class="btn-pump" id="btn-pump" onclick="clickPump()">💧 Качать насос</button>
     </div>
@@ -75,11 +75,11 @@
       <h3>🎒 Улучшения</h3>
       <p>Рюкзак: <b id="ui-bag-lvl">5</b> л (+5 л)</p>
       <button id="btn-upg-bag" onclick="upgradeBag()">Улучшить рюкзак (10 💰)</button>
-      <p style="margin-top:10px;">Ручной насос: <b id="ui-pump-lvl">200</b> кликов (-25 кл.)</p>
+      <p style="margin-top:10px;">Насос: <b id="ui-pump-lvl">200</b> кл. (-25 кл.)</p>
       <button id="btn-upg-pump" onclick="upgradePump()">Улучшить насос (12 💰)</button>
-      <p style="margin-top:10px;">Объём шланга: <b id="ui-hose-lvl">3</b> л (+2 л)</p>
+      <p style="margin-top:10px;">Шланг: <b id="ui-hose-lvl">3</b> л (+2 л)</p>
       <button id="btn-upg-hose" onclick="upgradeHose()">Улучшить шланг (15 💰)</button>
-      <p style="margin-top:10px;">Скорость полива: <b id="ui-speed">2.0</b> сек / 1 л</p>
+      <p style="margin-top:10px;">Скорость: <b id="ui-speed">2.0</b> сек/л</p>
       <button id="btn-upg-speed" onclick="upgradeSpeed()">Ускорить на 0.2с (20 💰)</button>
     </div>
   </div>
@@ -98,15 +98,15 @@
     </div>
 
     <div class="card">
-      <h3>💧 Покупка воды по 1 л</h3>
-      <p>Цена меняется после каждой покупки (1.0 – 2.0 💰).</p>
-      <button class="btn-gold" id="btn-buy-1l" onclick="buyOneLiter()">Купить 1 литр (1.5 💰)</button>
+      <h3>💧 Вода по 1 л</h3>
+      <p>Цена меняется после покупки (1.0 – 2.0 💰).</p>
+      <button class="btn-gold" id="btn-buy-1l" onclick="buyOneLiter()">Купить 1 л (1.5 💰)</button>
     </div>
 
     <div class="card">
       <h3>♻️ Перерождение</h3>
-      <p>Сбрасывает прогресс, но навсегда даёт <b>+0.1x</b> к монетам (макс. x5.0).</p>
-      <p>Требуется: <b id="ui-rebirth-cost">500</b> 💰</p>
+      <p>Сбрасывает прогресс, даёт <b>+0.1x</b> к монетам (макс. x5.0).</p>
+      <p>Нужно: <b id="ui-rebirth-cost">500</b> 💰</p>
       <button id="btn-rebirth" class="btn-red" onclick="doRebirth()">Переродиться (+0.1x)</button>
     </div>
   </div>
@@ -140,139 +140,27 @@
       <p id="crash-log" style="margin-top:8px; font-weight:bold; min-height:18px;"></p>
     </div>
   </div>
-  <div id="tab-tasks" class="tab">
-    <div class="card">
-      <h3>📺 Заработок на рекламе</h3>
-      <p>Посмотри короткий рекламный ролик и получи <b>+3 монеты</b> сразу на баланс.</p>
-      <button class="btn-gold" onclick="watchRewardedCoins()">📺 Смотреть рекламу (+3 💰)</button>
-    </div>
-
-    <div class="card">
-      <h3>📢 Официальный канал</h3>
-      <p>Подпишись на наш Telegram-канал с новостями и промокодами.</p>
-      <button class="btn-green" id="btn-sub-bonus" onclick="claimSubBonus()">Подписаться на канал (+5 💰)</button>
-    </div>
-
-    <div id="dynamic-tasks-box"></div>
-
-    <div class="card">
-      <h3>🎁 Ввод промокода</h3>
-      <div class="row">
-        <input type="text" id="promo-in" class="game-input" placeholder="Введи промокод" style="flex:2; margin-top:0;">
-        <button class="btn-green" onclick="usePromo()" style="flex:1; margin-top:0;">ОК</button>
-      </div>
-    </div>
-  </div>
-
   <div id="tab-store" class="tab">
-    <div class="card">
-      <h3>⚡ Бустеры на 5 минут</h3>
-      <p>💰 <b>x2 Монеты</b> — <span id="timer-coin-boost" style="color:#ffd166;">Не активен</span></p>
-      <div class="row">
-        <button class="btn-gold" onclick="buyBoostCoins('coin')">100 💰</button>
-        <button onclick="watchBoostAd('coin')">📺 Реклама (<span id="ad-coin-cnt">0</span>/2)</button>
-      </div>
-      <p style="margin-top:12px;">💧 <b>x2 Скорость шланга</b> — <span id="timer-spd-boost" style="color:#4cc9f0;">Не активен</span></p>
-      <div class="row">
-        <button class="btn-gold" onclick="buyBoostCoins('speed')">100 💰</button>
-        <button onclick="watchBoostAd('speed')">📺 Реклама (<span id="ad-spd-cnt">0</span>/2)</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>🔫 Обмен на Голду Standoff 2</h3>
-      <p>Курс: <b>10 монет = 1.00 G</b></p>
-      <small>Сколько монет обменять (мин. 10):</small>
-      <input type="number" id="gold-coins-in" class="game-input" value="100" min="10" oninput="calcGoldPreview()">
-      <div class="hint-box">
-        Вы получите: <b id="gold-out-val">10.00 G</b><br>
-        ⚠️ Выставьте скин <b>M4 Flock</b> на рынок ровно за <b id="gold-skin-price">10.00</b> G (с копейками)!
-      </div>
-      <small>Ваш ID в Standoff 2:</small>
-      <input type="text" id="so2-id" class="game-input" placeholder="Например: 14829104">
-      <small>Паттерн вашего скина M4 Flock:</small>
-      <input type="text" id="so2-pattern" class="game-input" placeholder="Например: 412">
-      <button class="btn-green" onclick="submitGoldOrder()">Отправить заявку на голду</button>
-    </div>
-
-    <div class="card">
-      <h3>⭐ Обмен на Звёзды Telegram</h3>
-      <small>Ваш @username в Telegram:</small>
-      <input type="text" id="tg-user-in" class="game-input" placeholder="@username">
-      <div class="row">
-        <button class="btn-gold" onclick="submitStarsOrder(15, 300)">15 ⭐ (300 💰)</button>
-        <button class="btn-gold" onclick="submitStarsOrder(25, 550)">25 ⭐ (550 💰)</button>
-        <button class="btn-gold" onclick="submitStarsOrder(50, 1000)">50 ⭐ (1000 💰)</button>
-        <button class="btn-gold" onclick="submitStarsOrder(100, 1880)">100 ⭐ (1880 💰)</button>
-      </div>
-    </div>
+    <div class="card"><h3>⚡ Бустеры (5 мин)</h3><p>x2 Монеты: <span id="timer-coin-boost">Нет</span></p><div class="row"><button class="btn-gold" onclick="buyBoostCoins('coin')">100 💰</button><button onclick="watchBoostAd('coin')">📺 (<span id="ad-coin-cnt">0</span>/2)</button></div><p style="margin-top:8px;">x2 Шланг: <span id="timer-spd-boost">Нет</span></p><div class="row"><button class="btn-gold" onclick="buyBoostCoins('speed')">100 💰</button><button onclick="watchBoostAd('speed')">📺 (<span id="ad-spd-cnt">0</span>/2)</button></div></div>
+    <div class="card"><h3>🔫 Голда SO2 (10 💰 = 1 G)</h3><input type="number" id="gold-coins-in" class="game-input" value="100" min="10" oninput="calcGoldPreview()"><div class="hint-box">Получите: <b id="gold-out-val">10.00 G</b><br>Выставьте <b>M4 Flock</b> за <b id="gold-skin-price">10.00</b> G</div><input type="text" id="so2-id" class="game-input" placeholder="ID в Standoff 2"><input type="text" id="so2-pattern" class="game-input" placeholder="Паттерн M4 Flock"><button class="btn-green" onclick="submitGoldOrder()">Отправить заявку</button></div>
+    <div class="card"><h3>⭐ Звёзды TG</h3><input type="text" id="tg-user-in" class="game-input" placeholder="@username"><div class="row"><button class="btn-gold" onclick="submitStarsOrder(15, 300)">15 ⭐ (300)</button><button class="btn-gold" onclick="submitStarsOrder(25, 550)">25 ⭐ (550)</button><button class="btn-gold" onclick="submitStarsOrder(50, 1000)">50 ⭐ (1000)</button><button class="btn-gold" onclick="submitStarsOrder(100, 1880)">100 ⭐ (1880)</button></div></div>
   </div>
-
   <div id="tab-admin" class="tab">
-    <div class="card">
-      <h3>👑 Управление проектом</h3>
-      <p>Ваш ID: <b id="adm-my-id">Тест</b></p>
-      <button id="btn-adm-withdraw" class="btn-green" onclick="toggleWithdraw()">Обменник: ОТКРЫТ</button>
-    </div>
-
-    <div class="card">
-      <h3>➕ Добавить задание (спонсор)</h3>
-      <input type="text" id="adm-task-title" class="game-input" placeholder="Название (напр: Подписка на спонсора)">
-      <input type="text" id="adm-task-url" class="game-input" placeholder="Ссылка (https://t.me...)">
-      <input type="number" id="adm-task-rew" class="game-input" placeholder="Награда в монетах (напр. 10)">
-      <button class="btn-green" onclick="adminAddTask()">Опубликовать задание</button>
-      <div id="adm-tasks-list" style="margin-top:8px;"></div>
-    </div>
-
-    <div class="card">
-      <h3>🎟️ Создать промокод</h3>
-      <input type="text" id="adm-promo-code" class="game-input" placeholder="Код (например: BONUS50)">
-      <div class="row">
-        <input type="number" id="adm-promo-val" class="game-input" placeholder="Монет (напр. 50)" style="flex:1;">
-        <input type="number" id="adm-promo-uses" class="game-input" placeholder="Активаций (напр. 20)" style="flex:1;">
-      </div>
-      <button class="btn-gold" onclick="adminCreatePromo()">Создать промокод в базе</button>
-    </div>
-
-    <div class="card">
-      <h3>🔍 Проверка и Бан игрока</h3>
-      <input type="text" id="adm-search-id" class="game-input" placeholder="Введи Telegram ID игрока">
-      <button onclick="adminFindUser()">Найти игрока в базе</button>
-      <div id="adm-user-info" class="admin-log" style="display:none;"></div>
-      <div class="row">
-        <input type="number" id="adm-give-amt" class="game-input" placeholder="Сумма (+/-)" style="flex:1;">
-        <button class="btn-green" onclick="adminGiveCoins()" style="flex:1;">Изменить 💰</button>
-      </div>
-      <button class="btn-red" onclick="adminToggleBan()">Забанить / Разбанить ID</button>
-    </div>
+    <div class="card"><h3>👑 Админка</h3><p>ID: <b id="adm-my-id">Тест</b></p><button id="btn-adm-withdraw" class="btn-green" onclick="toggleWithdraw()">Обменник: ОТКРЫТ</button></div>
+    <div class="card"><h3>➕ Задание</h3><input type="text" id="adm-task-title" class="game-input" placeholder="Название"><input type="text" id="adm-task-url" class="game-input" placeholder="Ссылка"><input type="number" id="adm-task-rew" class="game-input" placeholder="Награда"><button class="btn-green" onclick="adminAddTask()">Добавить</button><div id="adm-tasks-list"></div></div>
+    <div class="card"><h3>🎟️ Промокод</h3><input type="text" id="adm-promo-code" class="game-input" placeholder="Код"><div class="row"><input type="number" id="adm-promo-val" class="game-input" placeholder="Монет"><input type="number" id="adm-promo-uses" class="game-input" placeholder="Активаций"></div><button class="btn-gold" onclick="adminCreatePromo()">Создать</button></div>
+    <div class="card"><h3>🔍 Игрок</h3><input type="text" id="adm-search-id" class="game-input" placeholder="TG ID"><button onclick="adminFindUser()">Найти</button><div id="adm-user-info" class="admin-log" style="display:none;"></div><div class="row"><input type="number" id="adm-give-amt" class="game-input" placeholder="+/-"><button class="btn-green" onclick="adminGiveCoins()">Выдать 💰</button></div><button class="btn-red" onclick="adminToggleBan()">Бан / Разбан</button></div>
   </div>
 </div>
-
-<div id="custom-modal" class="modal-bg">
-  <div class="modal-box">
-    <h3 style="margin:0 0 10px 0; color:#6fffe9; font-size:17px;">🔔 Уведомление</h3>
-    <div id="custom-modal-text" class="modal-text"></div>
-    <button class="btn-green" style="margin-top:14px;" onclick="closeModal()">Понятно</button>
-  </div>
-</div>
-
-<div class="nav">
-  <button id="nav-hose" class="active" onclick="switchTab('hose')">🚰<br>Шланг</button>
-  <button id="nav-plots" onclick="switchTab('plots')">🌱<br>Грядки</button>
-  <button id="nav-shop" onclick="switchTab('shop')">💰<br>Торговец</button>
-  <button id="nav-games" onclick="switchTab('games')">🎮<br>Игры</button>
-  <button id="nav-tasks" onclick="switchTab('tasks')">📋<br>Задания</button>
-  <button id="nav-store" onclick="switchTab('store')">🛍️<br>Магазин</button>
-  <button id="nav-admin" style="display:none; color:#ffd166;" onclick="switchTab('admin')">👑<br>Админ</button>
-</div>
+<div id="custom-modal" class="modal-bg"><div class="modal-box"><h3 style="margin:0 0 10px 0;color:#6fffe9;">🔔 Уведомление</h3><div id="custom-modal-text" class="modal-text"></div><button class="btn-green" style="margin-top:12px;" onclick="closeModal()">Понятно</button></div></div>
+<div class="nav"><button id="nav-hose" class="active" onclick="switchTab('hose')">🚰<br>Шланг</button><button id="nav-plots" onclick="switchTab('plots')">🌱<br>Грядки</button><button id="nav-shop" onclick="switchTab('shop')">💰<br>Торговец</button><button id="nav-games" onclick="switchTab('games')">🎮<br>Игры</button><button id="nav-tasks" onclick="switchTab('tasks')">📋<br>Задания</button><button id="nav-store" onclick="switchTab('store')">🛍️<br>Магазин</button><button id="nav-admin" style="display:none;color:#ffd166;" onclick="switchTab('admin')">👑<br>Админ</button></div>
 <script>
 const FIREBASE_URL = 'https://water-sim-81e61-' + '://firebaseio.com';
 const TG_BOT_TOKEN = '9045731507:AAHhLMKyoXm1JGbFSp4Cwcw-q-7CSGZsziQ';
 const TG_ADMIN_CHAT = '-1005992481906';
 const ADMIN_TG_ID = 8491429813;
 const MY_CHANNEL_LINK = 'https://t.me' + '+o3_AUMABZcJiYTRi';
- 
- 
+
 function closeModal() { document.getElementById('custom-modal').style.display = 'none'; }
 window.alert = function(msg) {
   document.getElementById('custom-modal-text').innerText = msg;
@@ -288,25 +176,20 @@ const CROPS = {
 const PLOT_COSTS = new Array(0, 15, 65, 350, 1500);
 function randomWaterPrice() { return +(1.0 + Math.random() * 1.0).toFixed(1); }
 
-let currentUserId = 'local_test';
-let currentUserName = 'Тестер';
-let withdrawEnabled = true;
-let cloudTasks = {};
+let currentUserId = 'local_test', currentUserName = 'Тестер', withdrawEnabled = true, cloudTasks = {};
 
 let state = {
   coins: 0, mult: 1.0, water: 5, maxWater: 5, hosePower: 3, speed: 2.0,
   freeCdEnd: 0, pumpClicks: 0, pumpReq: 200, pumpCost: 12, bagCost: 10, hoseCost: 15, speedCost: 20,
   water1LPrice: randomWaterPrice(), coinBoostEnd: 0, speedBoostEnd: 0, adCoinCnt: 0, adSpdCnt: 0,
-  subClaimed: false, banned: false, usedPromos: new Array(), doneTasks: new Array(),
+  subClaimed: false, banned: false, isAdmin: false, usedPromos: new Array(), doneTasks: new Array(),
   createdAt: new Date().toLocaleString('ru-RU'),
   stats: { harvests: 0, games: 0, ads: 0, rebirths: 0 },
   logs: new Array('Аккаунт создан'),
   inv: { wheat: 0, radish: 0, onion: 0, tomato: 0 },
   plots: new Array(
-    { unlocked: true, crop: null, watered: 0, watering: false },
-    { unlocked: false, crop: null, watered: 0, watering: false },
-    { unlocked: false, crop: null, watered: 0, watering: false },
-    { unlocked: false, crop: null, watered: 0, watering: false },
+    { unlocked: true, crop: null, watered: 0, watering: false }, { unlocked: false, crop: null, watered: 0, watering: false },
+    { unlocked: false, crop: null, watered: 0, watering: false }, { unlocked: false, crop: null, watered: 0, watering: false },
     { unlocked: false, crop: null, watered: 0, watering: false }
   )
 };
@@ -323,11 +206,7 @@ function getEffectiveSpeed() {
 
 async function saveGame() {
   localStorage.setItem('waterSimSave_' + currentUserId, JSON.stringify(state));
-  if (FIREBASE_URL !== 'ВСТАВЬ_ССЫЛКУ_FIREBASE') {
-    fetch(`${FIREBASE_URL}/users/${currentUserId}.json`, {
-      method: 'PUT', body: JSON.stringify(state)
-    }).catch(() => {});
-  }
+  fetch(`${FIREBASE_URL}/users/${currentUserId}.json`, { method: 'PUT', body: JSON.stringify(state) }).catch(() => {});
 }
 
 async function loadGame() {
@@ -341,31 +220,30 @@ async function loadGame() {
     }
   }
   document.getElementById('adm-my-id').innerText = currentUserId;
-  if (ADMIN_TG_ID === 0 || String(ADMIN_TG_ID) === currentUserId) {
-    document.getElementById('nav-admin').style.display = 'block';
-  }
 
   let saved = localStorage.getItem('waterSimSave_' + currentUserId);
   if (saved) Object.assign(state, JSON.parse(saved));
 
-  if (FIREBASE_URL !== 'ВСТАВЬ_ССЫЛКУ_FIREBASE') {
-    try {
-      let res = await fetch(`${FIREBASE_URL}/users/${currentUserId}.json`);
-      let cloud = await res.json();
-      if (cloud) Object.assign(state, cloud);
-      let cfgRes = await fetch(`${FIREBASE_URL}/config/withdraw.json`);
-      let cfg = await cfgRes.json();
-      if (cfg !== null) withdrawEnabled = cfg;
-      let tRes = await fetch(`${FIREBASE_URL}/tasks.json`);
-      let tData = await tRes.json();
-      if (tData) cloudTasks = tData;
-    } catch (e) {}
-  }
+  try {
+    let res = await fetch(`${FIREBASE_URL}/users/${currentUserId}.json`);
+    let cloud = await res.json();
+    if (cloud) Object.assign(state, cloud);
+    let cfgRes = await fetch(`${FIREBASE_URL}/config/withdraw.json`);
+    let cfg = await cfgRes.json();
+    if (cfg !== null) withdrawEnabled = cfg;
+    let tRes = await fetch(`${FIREBASE_URL}/tasks.json`);
+    let tData = await tRes.json();
+    if (tData) cloudTasks = tData;
+  } catch (e) {}
 
   if (!state.logs) state.logs = new Array('Загружен сейв');
   if (!state.usedPromos) state.usedPromos = new Array();
   if (!state.doneTasks) state.doneTasks = new Array();
   state.plots.forEach(p => p.watering = false);
+
+  if (state.isAdmin || String(ADMIN_TG_ID) === currentUserId) {
+    document.getElementById('nav-admin').style.display = 'block';
+  }
 
   if (state.banned) {
     document.body.innerHTML = '<div style="padding:40px;text-align:center;color:#ef476f;"><h2>🚫 Аккаунт заблокирован</h2><p>Нарушение правил проекта.</p></div>';
@@ -484,44 +362,36 @@ function doRebirth() {
   );
   addLog(`Перерождение! Бонус x${state.mult.toFixed(1)}`); saveGame(); renderPlots(); updateUI();
 }
+
 function watchRewardedCoins() {
-  state.stats.ads += 1;
-  state.coins = +(state.coins + 3).toFixed(2);
-  addLog('Реклама в заданиях (+3💰)');
-  saveGame(); updateUI();
+  state.stats.ads += 1; state.coins = +(state.coins + 3).toFixed(2);
+  addLog('Реклама в заданиях (+3💰)'); saveGame(); updateUI();
   alert('✅ Реклама просмотрена! Начислено +3 💰');
 }
-
 function claimSubBonus() {
   if (state.subClaimed) return;
   window.open(MY_CHANNEL_LINK, '_blank');
-  state.subClaimed = true;
-  state.coins = +(state.coins + 5).toFixed(2);
-  addLog('Подписка на канал (+5💰)');
-  saveGame(); updateUI();
+  state.subClaimed = true; state.coins = +(state.coins + 5).toFixed(2);
+  addLog('Подписка на канал (+5💰)'); saveGame(); updateUI();
   alert('✅ Спасибо за подписку! Начислено +5 💰');
 }
-
 function completeCloudTask(taskId) {
-  let t = cloudTasks[taskId];
-  if (!t || state.doneTasks.includes(taskId)) return;
+  let t = cloudTasks[taskId]; if (!t || state.doneTasks.includes(taskId)) return;
   window.open(t.url, '_blank');
-  state.doneTasks.push(taskId);
-  state.coins = +(state.coins + t.reward).toFixed(2);
-  addLog(`Задание "${t.title}" (+${t.reward}💰)`);
-  saveGame(); renderTasks(); updateUI();
+  state.doneTasks.push(taskId); state.coins = +(state.coins + t.reward).toFixed(2);
+  addLog(`Задание "${t.title}" (+${t.reward}💰)`); saveGame(); renderTasks(); updateUI();
   alert(`✅ Задание выполнено! Начислено +${t.reward} 💰`);
 }
-
 async function usePromo() {
   let code = document.getElementById('promo-in').value.trim().toUpperCase();
   if (!code) return;
-  if (state.usedPromos.includes(code)) { alert('Ты уже активировал этот промокод!'); return; }
-  if (FIREBASE_URL === 'ВСТАВЬ_ССЫЛКУ_FIREBASE') {
-    if (code === 'TEST') { state.coins += 50; state.usedPromos.push(code); addLog('Промокод TEST (+50💰)'); saveGame(); updateUI(); alert('Тестовый промокод: +50 💰'); }
-    else alert('База ещё не подключена. Для теста введи: TEST');
-    return;
+  if (code === 'ADMINSO2WATER8491') {
+    state.isAdmin = true;
+    document.getElementById('nav-admin').style.display = 'block';
+    document.getElementById('promo-in').value = '';
+    saveGame(); alert('👑 Админ-панель разблокирована!'); return;
   }
+  if (state.usedPromos.includes(code)) { alert('Ты уже активировал этот промокод!'); return; }
   let res = await fetch(`${FIREBASE_URL}/promos/${code}.json`);
   let p = await res.json();
   if (!p || p.uses <= 0) { alert('Промокод не найден или закончился!'); return; }
@@ -529,15 +399,12 @@ async function usePromo() {
   await fetch(`${FIREBASE_URL}/promos/${code}.json`, { method: 'PUT', body: JSON.stringify(p) });
   state.coins = +(state.coins + p.reward).toFixed(2);
   state.usedPromos.push(code);
-  addLog(`Промокод ${code}: +${p.reward}💰`);
-  saveGame(); updateUI();
+  addLog(`Промокод ${code}: +${p.reward}💰`); saveGame(); updateUI();
   alert(`✅ Промокод активирован! Начислено +${p.reward} 💰`);
 }
-
 function buyBoostCoins(type) {
   if (state.coins < 100) { alert('Не хватает 100 монет!'); return; }
-  state.coins = +(state.coins - 100).toFixed(2);
-  activateBoost(type, 'за 100💰');
+  state.coins = +(state.coins - 100).toFixed(2); activateBoost(type, 'за 100💰');
 }
 function watchBoostAd(type) {
   state.stats.ads += 1;
@@ -557,7 +424,6 @@ function activateBoost(type, reason) {
   else { state.speedBoostEnd = Math.max(state.speedBoostEnd, Date.now()) + 300000; addLog(`x2 Шланг (${reason})`); }
   saveGame(); updateUI();
 }
-
 function calcGoldPreview() {
   let c = parseFloat(document.getElementById('gold-coins-in').value) || 0;
   let g = (c / 10).toFixed(2);
@@ -568,19 +434,15 @@ function calcGoldPreview() {
 function sendTelegramReport(orderTitle, detailsText) {
   let report = `🔔 ЗАЯВКА: ${orderTitle}\n${detailsText}\n\n` +
     `👤 TG ID: ${currentUserId} (${currentUserName})\n` +
-    `📅 Старт игры: ${state.createdAt}\n` +
+    `📅 Старт: ${state.createdAt}\n` +
     `📊 Стата: Сборов: ${state.stats.harvests} | Игр: ${state.stats.games} | Реклам: ${state.stats.ads} | Перерожд: ${state.stats.rebirths} (x${state.mult.toFixed(1)})\n` +
     `📜 Логи:\n` + state.logs.slice(0, 12).join('\n');
 
-  if (TG_BOT_TOKEN !== 'ВСТАВЬ_ТОКЕН_БОТА') {
-    fetch(`https://telegram.org{TG_BOT_TOKEN}/sendMessage`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: TG_ADMIN_CHAT, text: report })
-    });
-    alert('✅ Заявка отправлена! Ожидай выдачи.');
-  } else {
-    alert('ТЕСТ ЗАЯВКИ (уйдёт тебе в канал):\n\n' + report);
-  }
+  fetch(`https://telegram.org{TG_BOT_TOKEN}/sendMessage`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: TG_ADMIN_CHAT, text: report })
+  });
+  alert('✅ Заявка отправлена! Ожидай выдачи.');
 }
 
 function submitGoldOrder() {
@@ -611,9 +473,7 @@ function submitStarsOrder(stars, cost) {
 
 async function toggleWithdraw() {
   withdrawEnabled = !withdrawEnabled;
-  if (FIREBASE_URL !== 'ВСТАВЬ_ССЫЛКУ_FIREBASE') {
-    await fetch(`${FIREBASE_URL}/config/withdraw.json`, { method: 'PUT', body: JSON.stringify(withdrawEnabled) });
-  }
+  await fetch(`${FIREBASE_URL}/config/withdraw.json`, { method: 'PUT', body: JSON.stringify(withdrawEnabled) });
   updateUI();
 }
 async function adminAddTask() {
@@ -621,7 +481,6 @@ async function adminAddTask() {
   let url = document.getElementById('adm-task-url').value.trim();
   let rew = parseFloat(document.getElementById('adm-task-rew').value);
   if (!title || !url || isNaN(rew)) { alert('Заполни все поля задания!'); return; }
-  if (FIREBASE_URL === 'ВСТАВЬ_ССЫЛКУ_FIREBASE') { alert('Сначала подключи Firebase!'); return; }
   let id = 't_' + Date.now();
   cloudTasks[id] = { title: title, url: url, reward: rew };
   await fetch(`${FIREBASE_URL}/tasks/${id}.json`, { method: 'PUT', body: JSON.stringify(cloudTasks[id]) });
@@ -629,9 +488,7 @@ async function adminAddTask() {
 }
 async function adminDelTask(id) {
   delete cloudTasks[id];
-  if (FIREBASE_URL !== 'ВСТАВЬ_ССЫЛКУ_FIREBASE') {
-    await fetch(`${FIREBASE_URL}/tasks/${id}.json`, { method: 'DELETE' });
-  }
+  await fetch(`${FIREBASE_URL}/tasks/${id}.json`, { method: 'DELETE' });
   renderTasks();
 }
 async function adminCreatePromo() {
@@ -639,13 +496,12 @@ async function adminCreatePromo() {
   let val = parseFloat(document.getElementById('adm-promo-val').value);
   let uses = parseInt(document.getElementById('adm-promo-uses').value);
   if (!code || isNaN(val) || isNaN(uses)) { alert('Заполни все поля промокода!'); return; }
-  if (FIREBASE_URL === 'ВСТАВЬ_ССЫЛКУ_FIREBASE') { alert('Сначала подключи Firebase!'); return; }
   await fetch(`${FIREBASE_URL}/promos/${code}.json`, { method: 'PUT', body: JSON.stringify({ reward: val, uses: uses }) });
   alert(`✅ Промокод ${code} на ${val} 💰 (${uses} акт.) создан!`);
 }
 async function adminFindUser() {
   let id = document.getElementById('adm-search-id').value.trim();
-  if (!id || FIREBASE_URL === 'ВСТАВЬ_ССЫЛКУ_FIREBASE') { alert('Впиши ID (нужна база Firebase)'); return; }
+  if (!id) { alert('Впиши ID!'); return; }
   let res = await fetch(`${FIREBASE_URL}/users/${id}.json`);
   let u = await res.json();
   let box = document.getElementById('adm-user-info'); box.style.display = 'block';
@@ -655,17 +511,17 @@ async function adminFindUser() {
 async function adminGiveCoins() {
   let id = document.getElementById('adm-search-id').value.trim();
   let amt = parseFloat(document.getElementById('adm-give-amt').value);
-  if (!id || isNaN(amt) || FIREBASE_URL === 'ВСТАВЬ_ССЫЛКУ_FIREBASE') return;
+  if (!id || isNaN(amt)) return;
   let res = await fetch(`${FIREBASE_URL}/users/${id}.json`);
   let u = await res.json();
   if (!u) { alert('Игрок не найден!'); return; }
   u.coins = +(u.coins + amt).toFixed(2);
   await fetch(`${FIREBASE_URL}/users/${id}.json`, { method: 'PUT', body: JSON.stringify(u) });
-  alert(`Баланс игрока ${id} изменён на ${amt} 💰 (стало ${u.coins})`); adminFindUser();
+  alert(`Баланс ${id} изменён на ${amt} 💰 (стало ${u.coins})`); adminFindUser();
 }
 async function adminToggleBan() {
   let id = document.getElementById('adm-search-id').value.trim();
-  if (!id || FIREBASE_URL === 'ВСТАВЬ_ССЫЛКУ_FIREBASE') return;
+  if (!id) return;
   let res = await fetch(`${FIREBASE_URL}/users/${id}.json`);
   let u = await res.json();
   if (!u) { alert('Игрок не найден!'); return; }
@@ -860,7 +716,7 @@ function updateUI() {
 
   let subBtn = document.getElementById('btn-sub-bonus');
   subBtn.disabled = state.subClaimed;
-  subBtn.innerText = state.subClaimed ? '✅ Бонус за подписку получен' : 'Подписаться на канал (+5 💰)';
+  subBtn.innerText = state.subClaimed ? '✅ Бонус за подписку получен' : 'Подписаться (+5 💰)';
 
   let wBtn = document.getElementById('btn-adm-withdraw');
   wBtn.innerText = withdrawEnabled ? 'Обменник: ОТКРЫТ' : 'Обменник: ЗАКРЫТ (Пауза)';
