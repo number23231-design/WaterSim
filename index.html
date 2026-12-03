@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Симулятор Полива</title>
+<script src="https://telegram.org"></script>
+<style>
+  * { box-sizing: border-box; font-family: sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #0b132b; color: #e0e6ed; padding-bottom: 72px; }
+  .header { background: #1c2541; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #3a506b; position: sticky; top: 0; z-index: 10; }
+  .stat { font-size: 14px; font-weight: bold; }
+  .coins { color: #ffd166; }
+  .water { color: #4cc9f0; }
+  .mult { color: #06d6a0; font-size: 12px; }
+  .boost-badge { background: #9b2226; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-left: 4px; }
+  .container { padding: 12px; max-width: 500px; margin: 0 auto; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .card { background: #1c2541; border: 1px solid #3a506b; border-radius: 10px; padding: 13px; margin-bottom: 12px; }
+  .card h3 { margin: 0 0 8px 0; font-size: 16px; color: #6fffe9; }
+  .card p { margin: 4px 0; font-size: 13px; color: #b8c4d4; line-height: 1.4; }
+  button { width: 100%; padding: 10px; margin-top: 8px; border: none; border-radius: 8px; background: #2b4c7e; color: #fff; font-size: 14px; font-weight: bold; cursor: pointer; }
+  button:active { transform: scale(0.98); }
+  button:disabled { background: #16213e; color: #5c6b73; cursor: not-allowed; transform: none; }
+  .btn-green { background: #1b7f5c; }
+  .btn-gold { background: #b5831d; }
+  .btn-red { background: #9b2226; }
+  .btn-pump { background: #1d6fa5; padding: 14px; font-size: 16px; }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #1c2541; display: flex; border-top: 2px solid #3a506b; height: 60px; z-index: 20; }
+  .nav button { margin: 0; border-radius: 0; background: transparent; border-right: 1px solid #3a506b; font-size: 10px; padding: 4px 1px; flex: 1; line-height: 1.2; }
+  .nav button:last-child { border-right: none; }
+  .nav button.active { background: #2b4c7e; color: #6fffe9; }
+  .progress-bg { width: 100%; height: 10px; background: #0b132b; border-radius: 5px; overflow: hidden; margin-top: 8px; }
+  .progress-fill { height: 100%; background: #4cc9f0; width: 0%; transition: width 0.15s; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .row button { flex: 1; min-width: 45%; padding: 8px; font-size: 12px; }
+  .slot-box { display: flex; justify-content: center; gap: 10px; background: #0b132b; padding: 12px; border-radius: 10px; border: 2px solid #3a506b; margin: 10px 0; }
+  .reel { width: 64px; height: 70px; background: #1c2541; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 36px; border: 1px solid #5bc0be; }
+  .crash-screen { background: #0b132b; border: 2px solid #3a506b; border-radius: 10px; padding: 15px; text-align: center; margin: 10px 0; }
+  .crash-mult { font-size: 36px; font-weight: bold; color: #06d6a0; }
+  .crash-mult.crashed { color: #ef476f; }
+  .game-input { width: 100%; padding: 9px; margin-top: 5px; border-radius: 6px; border: 1px solid #3a506b; background: #0b132b; color: #fff; font-size: 14px; }
+  .hint-box { background: #0b132b; border-left: 3px solid #ffd166; padding: 8px 10px; margin: 8px 0; font-size: 13px; color: #ffd166; border-radius: 4px; }
+  .modal-bg { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(5, 10, 24, 0.88); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
+  .modal-box { background: #1c2541; border: 2px solid #5bc0be; border-radius: 12px; padding: 18px; width: 100%; max-width: 360px; box-shadow: 0 8px 25px rgba(0,0,0,0.6); }
+  .modal-text { font-size: 14px; color: #e0e6ed; line-height: 1.45; white-space: pre-line; max-height: 60vh; overflow-y: auto; }
+  .admin-log { background: #0b132b; padding: 8px; border-radius: 6px; font-size: 11px; color: #8d99ae; max-height: 140px; overflow-y: auto; margin-top: 8px; white-space: pre-line; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="stat coins">💰 <span id="ui-coins">0.0</span><span id="badge-coin" class="boost-badge" style="display:none;">x2</span></div>
+  <div class="stat mult">Бонус: x<span id="ui-mult">1.0</span></div>
+  <div class="stat water">💧 <span id="ui-water">5</span>/<span id="ui-maxwater">5</span> л<span id="badge-spd" class="boost-badge" style="display:none;">x2</span></div>
+</div>
+
+<div class="container">
+  <div id="tab-hose" class="tab active">
+    <div class="card">
+      <h3>🚰 Набор воды</h3>
+      <p>Бесплатный шланг даёт: <b id="ui-hose-power">3</b> л (КД: 2 мин)</p>
+      <button id="btn-free-water" onclick="getFreeWater()">Набрать бесплатно</button>
+      <button class="btn-gold" onclick="buyFullWater()">Заполнить рюкзак (20 💰)</button>
+    </div>
+
+    <div class="card">
+      <h3>🛠️ Ручной насос</h3>
+      <p>Накачано: <b><span id="ui-pump-clicks">0</span> / <span id="ui-pump-req">200</span></b> кликов (+1 л)</p>
+      <div class="progress-bg"><div class="progress-fill" id="pump-bar"></div></div>
+      <button class="btn-pump" id="btn-pump" onclick="clickPump()">💧 Качать насос</button>
+    </div>
+
+    <div class="card">
+      <h3>🎒 Улучшения</h3>
+      <p>Рюкзак: <b id="ui-bag-lvl">5</b> л (+5 л)</p>
+      <button id="btn-upg-bag" onclick="upgradeBag()">Улучшить рюкзак (10 💰)</button>
+      <p style="margin-top:10px;">Ручной насос: <b id="ui-pump-lvl">200</b> кликов (-25 кл.)</p>
+      <button id="btn-upg-pump" onclick="upgradePump()">Улучшить насос (12 💰)</button>
+      <p style="margin-top:10px;">Объём шланга: <b id="ui-hose-lvl">3</b> л (+2 л)</p>
+      <button id="btn-upg-hose" onclick="upgradeHose()">Улучшить шланг (15 💰)</button>
+      <p style="margin-top:10px;">Скорость полива: <b id="ui-speed">2.0</b> сек / 1 л</p>
+      <button id="btn-upg-speed" onclick="upgradeSpeed()">Ускорить на 0.2с (20 💰)</button>
+    </div>
+  </div>
+
+  <div id="tab-plots" class="tab"><div id="plots-container"></div></div>
+
+  <div id="tab-shop" class="tab">
+    <div class="card">
+      <h3>🛒 Скупка урожая</h3>
+      <p>🌾 Пшеница: <b id="inv-wheat">0</b> шт. (0.1–1 💰)</p>
+      <p>🏮 Редиска: <b id="inv-radish">0</b> шт. (0.5–4 💰)</p>
+      <p>🧅 Лук: <b id="inv-onion">0</b> шт. (8–15 💰)</p>
+      <p>🍅 Томат: <b id="inv-tomato">0</b> шт. (10–90 💰)</p>
+      <button class="btn-green" onclick="sellAll()">Продать весь урожай</button>
+      <p id="sell-log" style="color:#06d6a0; margin-top:8px; min-height:18px;"></p>
+    </div>
+
+    <div class="card">
+      <h3>💧 Покупка воды по 1 л</h3>
+      <p>Цена меняется после каждой покупки (1.0 – 2.0 💰).</p>
+      <button class="btn-gold" id="btn-buy-1l" onclick="buyOneLiter()">Купить 1 литр (1.5 💰)</button>
+    </div>
+
+    <div class="card">
+      <h3>♻️ Перерождение</h3>
+      <p>Сбрасывает прогресс, но навсегда даёт <b>+0.1x</b> к монетам (макс. x5.0).</p>
+      <p>Требуется: <b id="ui-rebirth-cost">500</b> 💰</p>
+      <button id="btn-rebirth" class="btn-red" onclick="doRebirth()">Переродиться (+0.1x)</button>
+    </div>
+  </div>
+
+  <div id="tab-games" class="tab">
+    <div class="card">
+      <h3>🎰 Слоты 3 в ряд</h3>
+      <p>7️⃣7️⃣7️⃣ = x15 (3%) | 🍋 = x8 (8%) | 🍇 = x5 (15%)</p>
+      <div class="slot-box">
+        <div class="reel" id="reel-0">7️⃣</div>
+        <div class="reel" id="reel-1">🍋</div>
+        <div class="reel" id="reel-2">🍇</div>
+      </div>
+      <input type="number" id="slot-bet" class="game-input" value="10" min="1" placeholder="Ставка">
+      <button class="btn-gold" id="btn-spin" onclick="spinSlots()">Крутить слоты</button>
+      <p id="slot-log" style="margin-top:8px; font-weight:bold; min-height:18px;"></p>
+    </div>
+
+    <div class="card">
+      <h3>🚀 Краш</h3>
+      <p>Забери ставку до взрыва! (1.00x – 10.00x)</p>
+      <div class="crash-screen">
+        <div class="crash-mult" id="crash-val">1.00x</div>
+        <div id="crash-status" style="font-size:13px; color:#8d99ae; margin-top:4px;">Ожидание ставки</div>
+      </div>
+      <div class="row">
+        <div style="flex:1;"><small>Ставка (💰):</small><input type="number" id="crash-bet" class="game-input" value="10" min="1"></div>
+        <div style="flex:1;"><small>Автовывод (x):</small><input type="number" id="crash-auto" class="game-input" value="2.0" step="0.1" min="1.1"></div>
+      </div>
+      <button class="btn-green" id="btn-crash" onclick="handleCrashBtn()">Сделать ставку</button>
+      <p id="crash-log" style="margin-top:8px; font-weight:bold; min-height:18px;"></p>
+    </div>
+  </div>
+  <div id="tab-tasks" class="tab">
+    <div class="card">
+      <h3>📺 Заработок на рекламе</h3>
+      <p>Посмотри короткий рекламный ролик и получи <b>+3 монеты</b> сразу на баланс.</p>
+      <button class="btn-gold" onclick="watchRewardedCoins()">📺 Смотреть рекламу (+3 💰)</button>
+    </div>
+
+    <div class="card">
+      <h3>📢 Официальный канал</h3>
+      <p>Подпишись на наш Telegram-канал с новостями и промокодами.</p>
+      <button class="btn-green" id="btn-sub-bonus" onclick="claimSubBonus()">Подписаться на канал (+5 💰)</button>
+    </div>
+
+    <div id="dynamic-tasks-box"></div>
+
+    <div class="card">
+      <h3>🎁 Ввод промокода</h3>
+      <div class="row">
+        <input type="text" id="promo-in" class="game-input" placeholder="Введи промокод" style="flex:2; margin-top:0;">
+        <button class="btn-green" onclick="usePromo()" style="flex:1; margin-top:0;">ОК</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-store" class="tab">
+    <div class="card">
+      <h3>⚡ Бустеры на 5 минут</h3>
+      <p>💰 <b>x2 Монеты</b> — <span id="timer-coin-boost" style="color:#ffd166;">Не активен</span></p>
+      <div class="row">
+        <button class="btn-gold" onclick="buyBoostCoins('coin')">100 💰</button>
+        <button onclick="watchBoostAd('coin')">📺 Реклама (<span id="ad-coin-cnt">0</span>/2)</button>
+      </div>
+      <p style="margin-top:12px;">💧 <b>x2 Скорость шланга</b> — <span id="timer-spd-boost" style="color:#4cc9f0;">Не активен</span></p>
+      <div class="row">
+        <button class="btn-gold" onclick="buyBoostCoins('speed')">100 💰</button>
+        <button onclick="watchBoostAd('speed')">📺 Реклама (<span id="ad-spd-cnt">0</span>/2)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🔫 Обмен на Голду Standoff 2</h3>
+      <p>Курс: <b>10 монет = 1.00 G</b></p>
+      <small>Сколько монет обменять (мин. 10):</small>
+      <input type="number" id="gold-coins-in" class="game-input" value="100" min="10" oninput="calcGoldPreview()">
+      <div class="hint-box">
+        Вы получите: <b id="gold-out-val">10.00 G</b><br>
+        ⚠️ Выставьте скин <b>M4 Flock</b> на рынок ровно за <b id="gold-skin-price">10.00</b> G (с копейками)!
+      </div>
+      <small>Ваш ID в Standoff 2:</small>
+      <input type="text" id="so2-id" class="game-input" placeholder="Например: 14829104">
+      <small>Паттерн вашего скина M4 Flock:</small>
+      <input type="text" id="so2-pattern" class="game-input" placeholder="Например: 412">
+      <button class="btn-green" onclick="submitGoldOrder()">Отправить заявку на голду</button>
+    </div>
+
+    <div class="card">
+      <h3>⭐ Обмен на Звёзды Telegram</h3>
+      <small>Ваш @username в Telegram:</small>
+      <input type="text" id="tg-user-in" class="game-input" placeholder="@username">
+      <div class="row">
+        <button class="btn-gold" onclick="submitStarsOrder(15, 300)">15 ⭐ (300 💰)</button>
+        <button class="btn-gold" onclick="submitStarsOrder(25, 550)">25 ⭐ (550 💰)</button>
+        <button class="btn-gold" onclick="submitStarsOrder(50, 1000)">50 ⭐ (1000 💰)</button>
+        <button class="btn-gold" onclick="submitStarsOrder(100, 1880)">100 ⭐ (1880 💰)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-admin" class="tab">
+    <div class="card">
+      <h3>👑 Управление проектом</h3>
+      <p>Ваш ID: <b id="adm-my-id">Тест</b></p>
+      <button id="btn-adm-withdraw" class="btn-green" onclick="toggleWithdraw()">Обменник: ОТКРЫТ</button>
+    </div>
+
+    <div class="card">
+      <h3>➕ Добавить задание (спонсор)</h3>
+      <input type="text" id="adm-task-title" class="game-input" placeholder="Название (напр: Подписка на спонсора)">
+      <input type="text" id="adm-task-url" class="game-input" placeholder="Ссылка (https://t.me...)">
+      <input type="number" id="adm-task-rew" class="game-input" placeholder="Награда в монетах (напр. 10)">
+      <button class="btn-green" onclick="adminAddTask()">Опубликовать задание</button>
+      <div id="adm-tasks-list" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <h3>🎟️ Создать промокод</h3>
+      <input type="text" id="adm-promo-code" class="game-input" placeholder="Код (например: BONUS50)">
+      <div class="row">
+        <input type="number" id="adm-promo-val" class="game-input" placeholder="Монет (напр. 50)" style="flex:1;">
+        <input type="number" id="adm-promo-uses" class="game-input" placeholder="Активаций (напр. 20)" style="flex:1;">
+      </div>
+      <button class="btn-gold" onclick="adminCreatePromo()">Создать промокод в базе</button>
+    </div>
+
+    <div class="card">
+      <h3>🔍 Проверка и Бан игрока</h3>
+      <input type="text" id="adm-search-id" class="game-input" placeholder="Введи Telegram ID игрока">
+      <button onclick="adminFindUser()">Найти игрока в базе</button>
+      <div id="adm-user-info" class="admin-log" style="display:none;"></div>
+      <div class="row">
+        <input type="number" id="adm-give-amt" class="game-input" placeholder="Сумма (+/-)" style="flex:1;">
+        <button class="btn-green" onclick="adminGiveCoins()" style="flex:1;">Изменить 💰</button>
+      </div>
+      <button class="btn-red" onclick="adminToggleBan()">Забанить / Разбанить ID</button>
+    </div>
+  </div>
+</div>
+
+<div id="custom-modal" class="modal-bg">
+  <div class="modal-box">
+    <h3 style="margin:0 0 10px 0; color:#6fffe9; font-size:17px;">🔔 Уведомление</h3>
+    <div id="custom-modal-text" class="modal-text"></div>
+    <button class="btn-green" style="margin-top:14px;" onclick="closeModal()">Понятно</button>
+  </div>
+</div>
+
+<div class="nav">
+  <button id="nav-hose" class="active" onclick="switchTab('hose')">🚰<br>Шланг</button>
+  <button id="nav-plots" onclick="switchTab('plots')">🌱<br>Грядки</button>
+  <button id="nav-shop" onclick="switchTab('shop')">💰<br>Торговец</button>
+  <button id="nav-games" onclick="switchTab('games')">🎮<br>Игры</button>
+  <button id="nav-tasks" onclick="switchTab('tasks')">📋<br>Задания</button>
+  <button id="nav-store" onclick="switchTab('store')">🛍️<br>Магазин</button>
+  <button id="nav-admin" style="display:none; color:#ffd166;" onclick="switchTab('admin')">👑<br>Админ</button>
+</div>
+<script>
+const FIREBASE_URL = 'ВСТАВЬ_ССЫЛКУ_FIREBASE';
+const TG_BOT_TOKEN = 'ВСТАВЬ_ТОКЕН_БОТА';
+const TG_ADMIN_CHAT = 'ВСТАВЬ_ID_КАНАЛА';
+const ADMIN_TG_ID = 0; // Впиши свой цифровой Telegram ID
+const MY_CHANNEL_LINK = 'https://t.me';
+
+function closeModal() { document.getElementById('custom-modal').style.display = 'none'; }
+window.alert = function(msg) {
+  document.getElementById('custom-modal-text').innerText = msg;
+  document.getElementById('custom-modal').style.display = 'flex';
+};
+
+const CROPS = {
+  wheat:  { name: '🌾 Пшеница', cost: 0,  water: 1,  min: 0.1, max: 1.0 },
+  radish: { name: '🏮 Редиска', cost: 3,  water: 5,  min: 0.5, max: 4.0 },
+  onion:  { name: '🧅 Лук',     cost: 10, water: 12, min: 8.0, max: 15.0 },
+  tomato: { name: '🍅 Томат',   cost: 40, water: 50, min: 10.0, max: 90.0 }
+};
+const PLOT_COSTS = new Array(0, 15, 65, 350, 1500);
+function randomWaterPrice() { return +(1.0 + Math.random() * 1.0).toFixed(1); }
+
+let currentUserId = 'local_test';
+let currentUserName = 'Тестер';
+let withdrawEnabled = true;
+let cloudTasks = {};
+
+let state = {
+  coins: 0, mult: 1.0, water: 5, maxWater: 5, hosePower: 3, speed: 2.0,
+  freeCdEnd: 0, pumpClicks: 0, pumpReq: 200, pumpCost: 12, bagCost: 10, hoseCost: 15, speedCost: 20,
+  water1LPrice: randomWaterPrice(), coinBoostEnd: 0, speedBoostEnd: 0, adCoinCnt: 0, adSpdCnt: 0,
+  subClaimed: false, banned: false, usedPromos: new Array(), doneTasks: new Array(),
+  createdAt: new Date().toLocaleString('ru-RU'),
+  stats: { harvests: 0, games: 0, ads: 0, rebirths: 0 },
+  logs: new Array('Аккаунт создан'),
+  inv: { wheat: 0, radish: 0, onion: 0, tomato: 0 },
+  plots: new Array(
+    { unlocked: true, crop: null, watered: 0, watering: false },
+    { unlocked: false, crop: null, watered: 0, watering: false },
+    { unlocked: false, crop: null, watered: 0, watering: false },
+    { unlocked: false, crop: null, watered: 0, watering: false },
+    { unlocked: false, crop: null, watered: 0, watering: false }
+  )
+};
+
+function addLog(text) {
+  let time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  state.logs.unshift(`[${time}] ${text}`);
+  if (state.logs.length > 25) state.logs.pop();
+}
+
+function getEffectiveSpeed() {
+  return (Date.now() < state.speedBoostEnd) ? Math.max(0.1, +(state.speed / 2).toFixed(2)) : state.speed;
+}
+
+async function saveGame() {
+  localStorage.setItem('waterSimSave_' + currentUserId, JSON.stringify(state));
+  if (FIREBASE_URL !== 'ВСТАВЬ_ССЫЛКУ_FIREBASE') {
+    fetch(`${FIREBASE_URL}/users/${currentUserId}.json`, {
+      method: 'PUT', body: JSON.stringify(state)
+    }).catch(() => {});
+  }
+}
+
+async function loadGame() {
+  if (window.Telegram && window.Telegram.WebApp) {
+    window.Telegram.WebApp.ready();
+    let u = window.Telegram.WebApp.initDataUnsafe.user;
+    if (u) {
+      currentUserId = String(u.id);
+      currentUserName = u.username ? '@' + u.username : u.first_name;
+      if (u.username) document.getElementById('tg-user-in').value = '@' + u.username;
+    }
+  }
+  document.getElementById('adm-my-id').innerText = currentUserId;
+  if (ADMIN_TG_ID === 0 || String(ADMIN_TG_ID) === currentUserId) {
+    document.getElementById('nav-admin').style.display = 'block';
+  }
+
+  let saved = localStorage.getItem('waterSimSave_' + currentUserId);
+  if (saved) Object.assign(state, JSON.parse(saved));
+
+  if (FIREBASE_URL !== 'ВСТАВЬ_ССЫЛКУ_FIREBASE') {
+    try {
+      let res = await fetch(`${FIREBASE_URL}/users/${currentUserId}.json`);
+      let cloud = await res.json();
+      if (cloud) Object.assign(state, cloud);
+      let cfgRes = await fetch(`${FIREBASE_URL}/config/withdraw.json`);
+      let cfg = await cfgRes.json();
+      if (cfg !== null) withdrawEnabled = cfg;
+      let tRes = await fetch(`${FIREBASE_URL}/tasks.json`);
+      let tData = await tRes.json();
+      if (tData) cloudTasks = tData;
+    } catch (e) {}
+  }
+
+  if (!state.logs) state.logs = new Array('Загружен сейв');
+  if (!state.usedPromos) state.usedPromos = new Array();
+  if (!state.doneTasks) state.doneTasks = new Array();
+  state.plots.forEach(p => p.watering = false);
+
+  if (state.banned) {
+    document.body.innerHTML = '<div style="padding:40px;text-align:center;color:#ef476f;"><h2>🚫 Аккаунт заблокирован</h2><p>Нарушение правил проекта.</p></div>';
+    return;
+  }
+  renderPlots(); renderTasks(); updateUI();
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  if (name === 'plots') renderPlots();
+  if (name === 'tasks') renderTasks();
+  if (name === 'store') calcGoldPreview();
+  updateUI();
+}
+function getFreeWater() {
+  if (Date.now() < state.freeCdEnd || state.water >= state.maxWater) return;
+  state.water = Math.min(state.maxWater, state.water + state.hosePower);
+  state.freeCdEnd = Date.now() + 120000;
+  saveGame(); updateUI();
+}
+function buyFullWater() {
+  if (state.coins < 20 || state.water >= state.maxWater) return;
+  state.coins = +(state.coins - 20).toFixed(2); state.water = state.maxWater;
+  addLog('Полный бак (-20💰)'); saveGame(); updateUI();
+}
+function clickPump() {
+  if (state.water >= state.maxWater) return;
+  state.pumpClicks += 1;
+  if (state.pumpClicks >= state.pumpReq) { state.pumpClicks = 0; state.water = Math.min(state.maxWater, state.water + 1); }
+  saveGame(); updateUI();
+}
+function upgradePump() {
+  if (state.coins < state.pumpCost || state.pumpReq <= 25) return;
+  state.coins = +(state.coins - state.pumpCost).toFixed(2);
+  state.pumpReq = Math.max(25, state.pumpReq - 25); state.pumpCost = Math.round(state.pumpCost * 2.1);
+  saveGame(); updateUI();
+}
+function upgradeBag() {
+  if (state.coins < state.bagCost) return;
+  state.coins = +(state.coins - state.bagCost).toFixed(2);
+  state.maxWater += 5; state.bagCost = Math.round(state.bagCost * 2.3);
+  saveGame(); updateUI();
+}
+function upgradeHose() {
+  if (state.coins < state.hoseCost) return;
+  state.coins = +(state.coins - state.hoseCost).toFixed(2);
+  state.hosePower += 2; state.hoseCost = Math.round(state.hoseCost * 2.4);
+  saveGame(); updateUI();
+}
+function upgradeSpeed() {
+  if (state.coins < state.speedCost || state.speed <= 0.21) return;
+  state.coins = +(state.coins - state.speedCost).toFixed(2);
+  state.speed = Math.max(0.2, +(state.speed - 0.2).toFixed(1)); state.speedCost = Math.round(state.speedCost * 2.5);
+  saveGame(); updateUI();
+}
+function buyOneLiter() {
+  if (state.coins < state.water1LPrice || state.water >= state.maxWater) return;
+  state.coins = +(state.coins - state.water1LPrice).toFixed(2);
+  state.water = Math.min(state.maxWater, state.water + 1); state.water1LPrice = randomWaterPrice();
+  saveGame(); updateUI();
+}
+function unlockPlot(i) {
+  let cost = PLOT_COSTS[i]; if (state.coins < cost) return;
+  state.coins = +(state.coins - cost).toFixed(2); state.plots[i].unlocked = true;
+  addLog(`Открыта грядка #${i + 1}`); saveGame(); renderPlots(); updateUI();
+}
+function plantCrop(i, type) {
+  let c = CROPS[type]; if (state.coins < c.cost) return;
+  state.coins = +(state.coins - c.cost).toFixed(2); state.plots[i].crop = type; state.plots[i].watered = 0;
+  saveGame(); renderPlots(); updateUI();
+}
+function waterPlot(i) {
+  let p = state.plots[i]; if (!p.crop || p.watering) return;
+  let c = CROPS[p.crop]; if (p.watered >= c.water || state.water < 1) return;
+  p.watering = true; renderPlots();
+  setTimeout(() => {
+    if (state.water >= 1 && p.watered < c.water) { state.water -= 1; p.watered += 1; }
+    p.watering = false; saveGame(); renderPlots(); updateUI();
+  }, getEffectiveSpeed() * 1000);
+}
+function harvestPlot(i) {
+  let p = state.plots[i]; let c = CROPS[p.crop]; if (p.watered < c.water) return;
+  state.inv[p.crop] += 1; state.stats.harvests += 1; p.crop = null; p.watered = 0;
+  saveGame(); renderPlots(); updateUI();
+}
+function sellAll() {
+  let total = 0;
+  for (let key in state.inv) {
+    let count = state.inv[key]; let c = CROPS[key];
+    for (let j = 0; j < count; j++) total += Math.random() * (c.max - c.min) + c.min;
+    state.inv[key] = 0;
+  }
+  if (total === 0) return;
+  let boostMult = (Date.now() < state.coinBoostEnd) ? 2 : 1;
+  let earned = +(total * state.mult * boostMult).toFixed(2);
+  state.coins = +(state.coins + earned).toFixed(2);
+  document.getElementById('sell-log').innerText = `Продано за +${earned} 💰`;
+  addLog(`Продажа урожая: +${earned}💰`); saveGame(); updateUI();
+}
+function getRebirthCost() { return Math.round(500 * Math.pow(1.4, Math.round((state.mult - 1.0) * 10))); }
+function doRebirth() {
+  let cost = getRebirthCost(); if (state.coins < cost || state.mult >= 5.0) return;
+  state.mult = +Math.min(5.0, state.mult + 0.1).toFixed(1); state.stats.rebirths += 1;
+  state.coins = 0; state.water = 5; state.maxWater = 5; state.hosePower = 3; state.speed = 2.0;
+  state.freeCdEnd = 0; state.pumpClicks = 0; state.pumpReq = 200; state.pumpCost = 12;
+  state.bagCost = 10; state.hoseCost = 15; state.speedCost = 20;
+  state.inv = { wheat: 0, radish: 0, onion: 0, tomato: 0 };
+  state.plots = new Array(
+    { unlocked: true, crop: null, watered: 0, watering: false }, { unlocked: false, crop: null, watered: 0, watering: false },
+    { unlocked: false, crop: null, watered: 0, watering: false }, { unlocked: false, crop: null, watered: 0, watering: false },
+    { unlocked: false, crop: null, watered: 0, watering: false }
+  );
+  addLog(`Перерождение! Бонус x${state.mult.toFixed(1)}`); saveGame(); renderPlots(); updateUI();
+}
+function watchRewardedCoins() {
+  state.stats.ads += 1;
+  state.coins = +(state.coins + 3).toFixed(2);
+  addLog('Реклама в заданиях (+3💰)');
+  saveGame(); updateUI();
+  alert('✅ Реклама просмотрена! Начислено +3 💰');
+}
+
+function claimSubBonus() {
+  if (state.subClaimed) return;
+  window.open(MY_CHANNEL_LINK, '_blank');
+  state.subClaimed = true;
+  state.coins = +(state.coins + 5).toFixed(2);
+  addLog('Подписка на канал (+5💰)');
+  saveGame(); updateUI();
+  alert('✅ Спасибо за подписку! Начислено +5 💰');
+}
+
+function completeCloudTask(taskId) {
+  let t = cloudTasks[taskId];
+  if (!t || state.doneTasks.includes(taskId)) return;
+  window.open(t.url, '_blank');
+  state.doneTasks.push(taskId);
+  state.coins = +(state.coins + t.reward).toFixed(2);
+  addLog(`Задание "${t.title}" (+${t.reward}💰)`);
+  saveGame(); renderTasks(); updateUI();
+  alert(`✅ Задание выполнено! Начислено +${t.reward} 💰`);
+}
+
+async function usePromo() {
+  let code = document.getElementById('promo-in').value.trim().toUpperCase();
+  if (!code) return;
+  if (state.usedPromos.includes(code)) { alert('Ты уже активировал этот промокод!'); return; }
+  if (FIREBASE_URL === 'ВСТАВЬ_ССЫЛКУ_FIREBASE') {
+    if (code === 'TEST') { state.coins += 50; state.usedPromos.push(code); addLog('Промокод TEST (+50💰)'); saveGame(); updateUI(); alert('Тестовый промокод: +50 💰'); }
+    else alert('База ещё не подключена. Для теста введи: TEST');
+    return;
+  }
+  let res = await fetch(`${FIREBASE_URL}/promos/${code}.json`);
+  let p = await res.json();
+  if (!p || p.uses <= 0) { alert('Промокод не найден или закончился!'); return; }
+  p.uses -= 1;
+  await fetch(`${FIREBASE_URL}/promos/${code}.json`, { method: 'PUT', body: JSON.stringify(p) });
+  state.coins = +(state.coins + p.reward).toFixed(2);
+  state.usedPromos.push(code);
+  addLog(`Промокод ${code}: +${p.reward}💰`);
+  saveGame(); updateUI();
+  alert(`✅ Промокод активирован! Начислено +${p.reward} 💰`);
+}
+
+function buyBoostCoins(type) {
+  if (state.coins < 100) { alert('Не хватает 100 монет!'); return; }
+  state.coins = +(state.coins - 100).toFixed(2);
+  activateBoost(type, 'за 100💰');
+}
+function watchBoostAd(type) {
+  state.stats.ads += 1;
+  if (type === 'coin') {
+    state.adCoinCnt += 1;
+    if (state.adCoinCnt >= 2) { state.adCoinCnt = 0; activateBoost('coin', 'за 2 рекламы'); }
+    else addLog('Реклама на x2 монеты (1/2)');
+  } else {
+    state.adSpdCnt += 1;
+    if (state.adSpdCnt >= 2) { state.adSpdCnt = 0; activateBoost('speed', 'за 2 рекламы'); }
+    else addLog('Реклама на x2 шланг (1/2)');
+  }
+  saveGame(); updateUI();
+}
+function activateBoost(type, reason) {
+  if (type === 'coin') { state.coinBoostEnd = Math.max(state.coinBoostEnd, Date.now()) + 300000; addLog(`x2 Монеты (${reason})`); }
+  else { state.speedBoostEnd = Math.max(state.speedBoostEnd, Date.now()) + 300000; addLog(`x2 Шланг (${reason})`); }
+  saveGame(); updateUI();
+}
+
+function calcGoldPreview() {
+  let c = parseFloat(document.getElementById('gold-coins-in').value) || 0;
+  let g = (c / 10).toFixed(2);
+  document.getElementById('gold-out-val').innerText = g + ' G';
+  document.getElementById('gold-skin-price').innerText = g;
+}
+
+function sendTelegramReport(orderTitle, detailsText) {
+  let report = `🔔 ЗАЯВКА: ${orderTitle}\n${detailsText}\n\n` +
+    `👤 TG ID: ${currentUserId} (${currentUserName})\n` +
+    `📅 Старт игры: ${state.createdAt}\n` +
+    `📊 Стата: Сборов: ${state.stats.harvests} | Игр: ${state.stats.games} | Реклам: ${state.stats.ads} | Перерожд: ${state.stats.rebirths} (x${state.mult.toFixed(1)})\n` +
+    `📜 Логи:\n` + state.logs.slice(0, 12).join('\n');
+
+  if (TG_BOT_TOKEN !== 'ВСТАВЬ_ТОКЕН_БОТА') {
+    fetch(`https://telegram.org{TG_BOT_TOKEN}/sendMessage`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: TG_ADMIN_CHAT, text: report })
+    });
+    alert('✅ Заявка отправлена! Ожидай выдачи.');
+  } else {
+    alert('ТЕСТ ЗАЯВКИ (уйдёт тебе в канал):\n\n' + report);
+  }
+}
+
+function submitGoldOrder() {
+  if (!withdrawEnabled) { alert('⏳ Обменник временно закрыт!'); return; }
+  let coins = parseFloat(document.getElementById('gold-coins-in').value);
+  let so2Id = document.getElementById('so2-id').value.trim();
+  let pattern = document.getElementById('so2-pattern').value.trim();
+  if (isNaN(coins) || coins < 10) { alert('Минимум 10 монет!'); return; }
+  if (state.coins < coins) { alert('Не хватает монет!'); return; }
+  if (!so2Id || !pattern) { alert('Впиши ID из игры и паттерн M4 Flock!'); return; }
+
+  let gold = (coins / 10).toFixed(2);
+  state.coins = +(state.coins - coins).toFixed(2);
+  addLog(`Заявка ${gold} G (-${coins}💰)`); saveGame(); updateUI();
+  sendTelegramReport(`ГОЛДА SO2 (${gold} G)`, `💰 Списано: ${coins} мон.\n🔫 M4 Flock за ${gold} G\n🆔 ID: ${so2Id}\n🎨 Паттерн: ${pattern}`);
+}
+
+function submitStarsOrder(stars, cost) {
+  if (!withdrawEnabled) { alert('⏳ Обменник временно закрыт!'); return; }
+  let username = document.getElementById('tg-user-in').value.trim();
+  if (state.coins < cost) { alert(`Нужно ${cost} 💰!`); return; }
+  if (!username) { alert('Впиши свой @username!'); return; }
+
+  state.coins = +(state.coins - cost).toFixed(2);
+  addLog(`Заявка ${stars}⭐ (-${cost}💰)`); saveGame(); updateUI();
+  sendTelegramReport(`ЗВЁЗДЫ TG (${stars} ⭐)`, `💰 Списано: ${cost} мон.\n👤 Кому: ${username}`);
+}
+
+async function toggleWithdraw() {
+  withdrawEnabled = !withdrawEnabled;
+  if (FIREBASE_URL !== 'ВСТАВЬ_ССЫЛКУ_FIREBASE') {
+    await fetch(`${FIREBASE_URL}/config/withdraw.json`, { method: 'PUT', body: JSON.stringify(withdrawEnabled) });
+  }
+  updateUI();
+}
+async function adminAddTask() {
+  let title = document.getElementById('adm-task-title').value.trim();
+  let url = document.getElementById('adm-task-url').value.trim();
+  let rew = parseFloat(document.getElementById('adm-task-rew').value);
+  if (!title || !url || isNaN(rew)) { alert('Заполни все поля задания!'); return; }
+  if (FIREBASE_URL === 'ВСТАВЬ_ССЫЛКУ_FIREBASE') { alert('Сначала подключи Firebase!'); return; }
+  let id = 't_' + Date.now();
+  cloudTasks[id] = { title: title, url: url, reward: rew };
+  await fetch(`${FIREBASE_URL}/tasks/${id}.json`, { method: 'PUT', body: JSON.stringify(cloudTasks[id]) });
+  renderTasks(); alert('✅ Задание добавлено!');
+}
+async function adminDelTask(id) {
+  delete cloudTasks[id];
+  if (FIREBASE_URL !== 'ВСТАВЬ_ССЫЛКУ_FIREBASE') {
+    await fetch(`${FIREBASE_URL}/tasks/${id}.json`, { method: 'DELETE' });
+  }
+  renderTasks();
+}
+async function adminCreatePromo() {
+  let code = document.getElementById('adm-promo-code').value.trim().toUpperCase();
+  let val = parseFloat(document.getElementById('adm-promo-val').value);
+  let uses = parseInt(document.getElementById('adm-promo-uses').value);
+  if (!code || isNaN(val) || isNaN(uses)) { alert('Заполни все поля промокода!'); return; }
+  if (FIREBASE_URL === 'ВСТАВЬ_ССЫЛКУ_FIREBASE') { alert('Сначала подключи Firebase!'); return; }
+  await fetch(`${FIREBASE_URL}/promos/${code}.json`, { method: 'PUT', body: JSON.stringify({ reward: val, uses: uses }) });
+  alert(`✅ Промокод ${code} на ${val} 💰 (${uses} акт.) создан!`);
+}
+async function adminFindUser() {
+  let id = document.getElementById('adm-search-id').value.trim();
+  if (!id || FIREBASE_URL === 'ВСТАВЬ_ССЫЛКУ_FIREBASE') { alert('Впиши ID (нужна база Firebase)'); return; }
+  let res = await fetch(`${FIREBASE_URL}/users/${id}.json`);
+  let u = await res.json();
+  let box = document.getElementById('adm-user-info'); box.style.display = 'block';
+  if (!u) { box.innerText = 'Игрок не найден.'; return; }
+  box.innerText = `Монеты: ${u.coins} | Бонус: x${u.mult} | Бан: ${u.banned ? 'ДА' : 'НЕТ'}\nСтата: сборов ${u.stats?.harvests || 0}, игр ${u.stats?.games || 0}, реклам ${u.stats?.ads || 0}\nЛоги:\n${(u.logs || new Array()).slice(0, 8).join('\n')}`;
+}
+async function adminGiveCoins() {
+  let id = document.getElementById('adm-search-id').value.trim();
+  let amt = parseFloat(document.getElementById('adm-give-amt').value);
+  if (!id || isNaN(amt) || FIREBASE_URL === 'ВСТАВЬ_ССЫЛКУ_FIREBASE') return;
+  let res = await fetch(`${FIREBASE_URL}/users/${id}.json`);
+  let u = await res.json();
+  if (!u) { alert('Игрок не найден!'); return; }
+  u.coins = +(u.coins + amt).toFixed(2);
+  await fetch(`${FIREBASE_URL}/users/${id}.json`, { method: 'PUT', body: JSON.stringify(u) });
+  alert(`Баланс игрока ${id} изменён на ${amt} 💰 (стало ${u.coins})`); adminFindUser();
+}
+async function adminToggleBan() {
+  let id = document.getElementById('adm-search-id').value.trim();
+  if (!id || FIREBASE_URL === 'ВСТАВЬ_ССЫЛКУ_FIREBASE') return;
+  let res = await fetch(`${FIREBASE_URL}/users/${id}.json`);
+  let u = await res.json();
+  if (!u) { alert('Игрок не найден!'); return; }
+  u.banned = !u.banned;
+  await fetch(`${FIREBASE_URL}/users/${id}.json`, { method: 'PUT', body: JSON.stringify(u) });
+  alert(u.banned ? `🚫 Игрок ${id} ЗАБАНЕН!` : `✅ Игрок ${id} разбанен.`); adminFindUser();
+}
+let isSpinning = false;
+function spinSlots() {
+  if (isSpinning) return;
+  let bet = parseFloat(document.getElementById('slot-bet').value);
+  if (isNaN(bet) || bet <= 0 || state.coins < bet) { document.getElementById('slot-log').innerText = '❌ Не хватает монет!'; return; }
+  state.coins = +(state.coins - bet).toFixed(2); state.stats.games += 1; saveGame(); updateUI();
+  isSpinning = true; document.getElementById('btn-spin').disabled = true; document.getElementById('slot-log').innerText = 'Крутим...';
+
+  let rnd = Math.random() * 100, finalSyms = new Array(), winMult = 0;
+  if (rnd < 3) { finalSyms = new Array('7️⃣', '7️⃣', '7️⃣'); winMult = 15; }
+  else if (rnd < 11) { finalSyms = new Array('🍋', '🍋', '🍋'); winMult = 8; }
+  else if (rnd < 26) { finalSyms = new Array('🍇', '🍇', '🍇'); winMult = 5; }
+  else {
+    let pool = new Array('7️⃣', '🍋', '🍇', '🍒');
+    let s1 = pool[Math.floor(Math.random() * 4)], s2 = pool[Math.floor(Math.random() * 4)], s3 = pool[Math.floor(Math.random() * 4)];
+    if (s1 === s2 && s2 === s3) s3 = (s1 === '🍒') ? '🍋' : '🍒';
+    finalSyms = new Array(s1, s2, s3);
+  }
+  let allIcons = new Array('7️⃣', '🍋', '🍇', '🍒'), ticks = 0;
+  let anim = setInterval(() => {
+    ticks++;
+    document.getElementById('reel-0').innerText = (ticks < 12) ? allIcons[ticks % 4] : finalSyms[0];
+    document.getElementById('reel-1').innerText = (ticks < 18) ? allIcons[(ticks + 1) % 4] : finalSyms[1];
+    if (ticks < 24) document.getElementById('reel-2').innerText = allIcons[(ticks + 2) % 4];
+    else {
+      document.getElementById('reel-2').innerText = finalSyms[2]; clearInterval(anim); isSpinning = false; document.getElementById('btn-spin').disabled = false;
+      if (winMult > 0) {
+        let prize = +(bet * winMult).toFixed(2); state.coins = +(state.coins + prize).toFixed(2);
+        document.getElementById('slot-log').innerText = `🎉 Победа x${winMult}! +${prize} 💰`;
+        addLog(`Слоты: +${prize}💰 (x${winMult})`);
+      } else {
+        document.getElementById('slot-log').innerText = '💨 Мимо, ставка сгорела';
+        addLog(`Слоты: -${bet}💰`);
+      }
+      saveGame(); updateUI();
+    }
+  }, 60);
+}
+
+let crashRunning = false, crashCurrent = 1.00, crashTarget = 1.00, crashBetVal = 0, crashAutoVal = 0, crashTimer = null;
+function generateCrashPoint() {
+  let r = Math.random() * 100;
+  if (r < 10) return 1.00;
+  if (r < 55) return +(1.01 + Math.random() * 0.99).toFixed(2);
+  if (r < 85) return +(2.00 + Math.random() * 2.00).toFixed(2);
+  return +(4.00 + Math.random() * 6.00).toFixed(2);
+}
+function handleCrashBtn() {
+  if (!crashRunning) {
+    let bet = parseFloat(document.getElementById('crash-bet').value), auto = parseFloat(document.getElementById('crash-auto').value);
+    if (isNaN(bet) || bet <= 0 || state.coins < bet) { document.getElementById('crash-log').innerText = '❌ Не хватает монет!'; return; }
+    state.coins = +(state.coins - bet).toFixed(2); state.stats.games += 1; saveGame(); updateUI();
+    crashBetVal = bet; crashAutoVal = (!isNaN(auto) && auto >= 1.1) ? auto : 999; crashCurrent = 1.00; crashTarget = generateCrashPoint(); crashRunning = true;
+
+    let valEl = document.getElementById('crash-val'); valEl.classList.remove('crashed'); valEl.innerText = '1.00x';
+    document.getElementById('crash-status').innerText = 'Ракета летит...'; document.getElementById('crash-log').innerText = '';
+    let btn = document.getElementById('btn-crash'); btn.className = 'btn-gold'; btn.innerText = `Забрать (${bet.toFixed(1)} 💰)`;
+    if (crashTarget <= 1.00) { endCrash(false); return; }
+
+    crashTimer = setInterval(() => {
+      crashCurrent = +(crashCurrent + 0.03 + crashCurrent * 0.015).toFixed(2);
+      if (crashCurrent >= crashTarget) { crashCurrent = crashTarget; valEl.innerText = crashCurrent.toFixed(2) + 'x'; endCrash(false); return; }
+      valEl.innerText = crashCurrent.toFixed(2) + 'x'; btn.innerText = `Забрать (${(crashBetVal * crashCurrent).toFixed(1)} 💰)`;
+      if (crashCurrent >= crashAutoVal) { crashCurrent = crashAutoVal; valEl.innerText = crashCurrent.toFixed(2) + 'x'; endCrash(true); }
+    }, 80);
+  } else endCrash(true);
+}
+function endCrash(won) {
+  clearInterval(crashTimer); crashRunning = false;
+  let btn = document.getElementById('btn-crash'); btn.className = 'btn-green'; btn.innerText = 'Сделать ставку';
+  if (won) {
+    let winAmount = +(crashBetVal * crashCurrent).toFixed(2); state.coins = +(state.coins + winAmount).toFixed(2);
+    document.getElementById('crash-status').innerText = 'Успешный вывод!';
+    document.getElementById('crash-log').innerText = `✅ Забрал на ${crashCurrent.toFixed(2)}x: +${winAmount} 💰`;
+    addLog(`Краш: +${winAmount}💰 (${crashCurrent.toFixed(2)}x)`);
+  } else {
+    document.getElementById('crash-val').classList.add('crashed');
+    document.getElementById('crash-status').innerText = `💥 Краш на ${crashTarget.toFixed(2)}x`;
+    document.getElementById('crash-log').innerText = '❌ Ставка сгорела';
+    addLog(`Краш: -${crashBetVal}💰 (на ${crashTarget.toFixed(2)}x)`);
+  }
+  saveGame(); updateUI();
+}
+
+function renderTasks() {
+  let box = document.getElementById('dynamic-tasks-box'); box.innerHTML = '';
+  let admList = document.getElementById('adm-tasks-list'); admList.innerHTML = '';
+  for (let id in cloudTasks) {
+    let t = cloudTasks[id], done = state.doneTasks.includes(id);
+    let div = document.createElement('div'); div.className = 'card';
+    div.innerHTML = `<h3>📌 ${t.title}</h3><button class="btn-green" ${done ? 'disabled' : ''} onclick="completeCloudTask('${id}')">${done ? '✅ Выполнено' : `Выполнить (+${t.reward} 💰)`}</button>`;
+    box.appendChild(div);
+
+    let row = document.createElement('div'); row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;';
+    row.innerHTML = `<span>${t.title} (+${t.reward}💰)</span><button class="btn-red" style="width:auto;padding:4px 8px;margin:0;" onclick="adminDelTask('${id}')">Удалить</button>`;
+    admList.appendChild(row);
+  }
+}
+
+function renderPlots() {
+  let box = document.getElementById('plots-container'); box.innerHTML = '';
+  state.plots.forEach((p, i) => {
+    let div = document.createElement('div'); div.className = 'card';
+    if (!p.unlocked) {
+      div.innerHTML = `<h3>🔒 Грядка #${i + 1}</h3><button class="btn-gold" onclick="unlockPlot(${i})">Купить грядку (${PLOT_COSTS[i]} 💰)</button>`;
+    } else if (!p.crop) {
+      div.innerHTML = `<h3>🟫 Грядка #${i + 1} (Пусто)</h3><div class="row">
+        <button onclick="plantCrop(${i}, 'wheat')">🌾 Пшеница (0 💰)</button>
+        <button onclick="plantCrop(${i}, 'radish')">🏮 Редиска (3 💰)</button>
+        <button onclick="plantCrop(${i}, 'onion')">🧅 Лук (10 💰)</button>
+        <button onclick="plantCrop(${i}, 'tomato')">🍅 Томат (40 💰)</button></div>`;
+    } else {
+      let c = CROPS[p.crop], pct = Math.min(100, (p.watered / c.water) * 100), ready = p.watered >= c.water;
+      let btnHtml = ready
+        ? `<button class="btn-green" onclick="harvestPlot(${i})">✅ Собрать урожай</button>`
+        : `<button onclick="waterPlot(${i})" ${p.watering || state.water < 1 ? 'disabled' : ''}>${p.watering ? '⏳ Поливаем...' : '💧 Полить (+1 л)'}</button>`;
+      div.innerHTML = `<h3>${c.name} (Грядка #${i + 1})</h3><p>Вода: <b>${p.watered} / ${c.water} л</b></p>
+        <div class="progress-bg"><div class="progress-fill" style="width:${pct}%"></div></div>${btnHtml}`;
+    }
+    box.appendChild(div);
+  });
+}
+function updateUI() {
+  let now = Date.now();
+  document.getElementById('ui-coins').innerText = state.coins.toFixed(1);
+  document.getElementById('ui-mult').innerText = state.mult.toFixed(1);
+  document.getElementById('ui-water').innerText = state.water;
+  document.getElementById('ui-maxwater').innerText = state.maxWater;
+  document.getElementById('ui-hose-power').innerText = state.hosePower;
+  document.getElementById('ui-bag-lvl').innerText = state.maxWater;
+  document.getElementById('ui-hose-lvl').innerText = state.hosePower;
+  document.getElementById('ui-speed').innerText = getEffectiveSpeed().toFixed(2);
+
+  document.getElementById('badge-coin').style.display = (now < state.coinBoostEnd) ? 'inline' : 'none';
+  document.getElementById('badge-spd').style.display = (now < state.speedBoostEnd) ? 'inline' : 'none';
+
+  document.getElementById('ui-pump-clicks').innerText = state.pumpClicks;
+  document.getElementById('ui-pump-req').innerText = state.pumpReq;
+  document.getElementById('ui-pump-lvl').innerText = state.pumpReq;
+  document.getElementById('pump-bar').style.width = Math.min(100, (state.pumpClicks / state.pumpReq) * 100) + '%';
+
+  let pumpBtn = document.getElementById('btn-pump');
+  pumpBtn.disabled = state.water >= state.maxWater;
+  pumpBtn.innerText = (state.water >= state.maxWater) ? 'Рюкзак полон' : `💧 Качать насос (${state.pumpClicks}/${state.pumpReq})`;
+
+  let upgPumpBtn = document.getElementById('btn-upg-pump');
+  upgPumpBtn.disabled = state.pumpReq <= 25 || state.coins < state.pumpCost;
+  upgPumpBtn.innerText = (state.pumpReq <= 25) ? 'Макс. насос (25 кликов)' : `Улучшить насос (${state.pumpCost} 💰)`;
+
+  document.getElementById('btn-upg-bag').innerText = `Улучшить рюкзак (${state.bagCost} 💰)`;
+  document.getElementById('btn-upg-bag').disabled = state.coins < state.bagCost;
+  document.getElementById('btn-upg-hose').innerText = `Улучшить шланг (${state.hoseCost} 💰)`;
+  document.getElementById('btn-upg-hose').disabled = state.coins < state.hoseCost;
+
+  let spdBtn = document.getElementById('btn-upg-speed');
+  spdBtn.disabled = state.speed <= 0.21 || state.coins < state.speedCost;
+  spdBtn.innerText = (state.speed <= 0.21) ? 'Макс. скорость (0.2 сек)' : `Ускорить на 0.2с (${state.speedCost} 💰)`;
+
+  document.getElementById('inv-wheat').innerText = state.inv.wheat;
+  document.getElementById('inv-radish').innerText = state.inv.radish;
+  document.getElementById('inv-onion').innerText = state.inv.onion;
+  document.getElementById('inv-tomato').innerText = state.inv.tomato;
+
+  let buy1LBtn = document.getElementById('btn-buy-1l');
+  buy1LBtn.innerHTML = `Купить 1 литр (${state.water1LPrice.toFixed(1)} 💰)`;
+  buy1LBtn.disabled = state.coins < state.water1LPrice || state.water >= state.maxWater;
+
+  let rebBtn = document.getElementById('btn-rebirth');
+  let rebCost = getRebirthCost();
+  document.getElementById('ui-rebirth-cost').innerText = (state.mult >= 5.0) ? 'МАКС' : rebCost;
+  rebBtn.disabled = state.mult >= 5.0 || state.coins < rebCost;
+
+  let freeBtn = document.getElementById('btn-free-water');
+  let left = Math.ceil((state.freeCdEnd - now) / 1000);
+  if (left > 0) { freeBtn.innerText = `Перезарядка: ${left} сек`; freeBtn.disabled = true; }
+  else if (state.water >= state.maxWater) { freeBtn.innerText = 'Рюкзак полон'; freeBtn.disabled = true; }
+  else { freeBtn.innerText = `Набрать бесплатно (+${state.hosePower} л)`; freeBtn.disabled = false; }
+
+  let cLeft = Math.max(0, Math.ceil((state.coinBoostEnd - now) / 1000));
+  let sLeft = Math.max(0, Math.ceil((state.speedBoostEnd - now) / 1000));
+  document.getElementById('timer-coin-boost').innerText = cLeft > 0 ? `Активно (${cLeft} сек)` : 'Не активен';
+  document.getElementById('timer-spd-boost').innerText = sLeft > 0 ? `Активно (${sLeft} сек)` : 'Не активен';
+  document.getElementById('ad-coin-cnt').innerText = state.adCoinCnt;
+  document.getElementById('ad-spd-cnt').innerText = state.adSpdCnt;
+
+  let subBtn = document.getElementById('btn-sub-bonus');
+  subBtn.disabled = state.subClaimed;
+  subBtn.innerText = state.subClaimed ? '✅ Бонус за подписку получен' : 'Подписаться на канал (+5 💰)';
+
+  let wBtn = document.getElementById('btn-adm-withdraw');
+  wBtn.innerText = withdrawEnabled ? 'Обменник: ОТКРЫТ' : 'Обменник: ЗАКРЫТ (Пауза)';
+  wBtn.className = withdrawEnabled ? 'btn-green' : 'btn-red';
+}
+
+loadGame();
+setInterval(updateUI, 500);
+</script>
+</body>
+</html>
