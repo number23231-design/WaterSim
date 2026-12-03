@@ -140,7 +140,13 @@
       <p id="crash-log" style="margin-top:8px; font-weight:bold; min-height:18px;"></p>
     </div>
   </div>
-  <div id="tab-store" class="tab">
+   <div id="tab-tasks" class="tab">
+    <div class="card"><h3>📺 Заработок на рекламе</h3><button class="btn-gold" onclick="watchRewardedCoins()">📺 Смотреть (+3 💰)</button></div>
+    <div class="card"><h3>📢 Наш канал</h3><button class="btn-green" id="btn-sub-bonus" onclick="claimSubBonus()">Подписаться (+5 💰)</button></div>
+    <div id="dynamic-tasks-box"></div>
+    <div class="card"><h3>🎁 Промокод</h3><div class="row"><input type="text" id="promo-in" class="game-input" placeholder="Код" style="flex:2;margin-top:0;"><button class="btn-green" onclick="usePromo()" style="flex:1;margin-top:0;">ОК</button></div></div>
+   </div>
+ <div id="tab-store" class="tab">
     <div class="card"><h3>⚡ Бустеры (5 мин)</h3><p>x2 Монеты: <span id="timer-coin-boost">Нет</span></p><div class="row"><button class="btn-gold" onclick="buyBoostCoins('coin')">100 💰</button><button onclick="watchBoostAd('coin')">📺 (<span id="ad-coin-cnt">0</span>/2)</button></div><p style="margin-top:8px;">x2 Шланг: <span id="timer-spd-boost">Нет</span></p><div class="row"><button class="btn-gold" onclick="buyBoostCoins('speed')">100 💰</button><button onclick="watchBoostAd('speed')">📺 (<span id="ad-spd-cnt">0</span>/2)</button></div></div>
     <div class="card"><h3>🔫 Голда SO2 (10 💰 = 1 G)</h3><input type="number" id="gold-coins-in" class="game-input" value="100" min="10" oninput="calcGoldPreview()"><div class="hint-box">Получите: <b id="gold-out-val">10.00 G</b><br>Выставьте <b>M4 Flock</b> за <b id="gold-skin-price">10.00</b> G</div><input type="text" id="so2-id" class="game-input" placeholder="ID в Standoff 2"><input type="text" id="so2-pattern" class="game-input" placeholder="Паттерн M4 Flock"><button class="btn-green" onclick="submitGoldOrder()">Отправить заявку</button></div>
     <div class="card"><h3>⭐ Звёзды TG</h3><input type="text" id="tg-user-in" class="game-input" placeholder="@username"><div class="row"><button class="btn-gold" onclick="submitStarsOrder(15, 300)">15 ⭐ (300)</button><button class="btn-gold" onclick="submitStarsOrder(25, 550)">25 ⭐ (550)</button><button class="btn-gold" onclick="submitStarsOrder(50, 1000)">50 ⭐ (1000)</button><button class="btn-gold" onclick="submitStarsOrder(100, 1880)">100 ⭐ (1880)</button></div></div>
