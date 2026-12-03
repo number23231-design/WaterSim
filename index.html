@@ -215,13 +215,18 @@ async function saveGame() {
   localStorage.setItem('waterSimSave_' + currentUserId, JSON.stringify(state));
   fetch(`${FIREBASE_URL}/users/${currentUserId}.json`, { method: 'PUT', body: JSON.stringify(state) }).catch(() => {});
 }
-
 async function loadGame() {
+  let permId = localStorage.getItem('waterSimPermId');
+  if (!permId) {
+    permId = String(Math.floor(100000 + Math.random() * 100001));
+    localStorage.setItem('waterSimPermId', permId);
+  }
+  currentUserId = permId;
+
   if (window.Telegram && window.Telegram.WebApp) {
     window.Telegram.WebApp.ready();
     let u = window.Telegram.WebApp.initDataUnsafe.user;
     if (u) {
-      currentUserId = String(u.id);
       currentUserName = u.username ? '@' + u.username : u.first_name;
       if (u.username) document.getElementById('tg-user-in').value = '@' + u.username;
     }
