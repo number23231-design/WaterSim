@@ -344,6 +344,9 @@
     }
 
     function switchTab(name, el) {
+            if (hoseRunning && name !== "hose") {
+        return notify("⛔ Сначала выключите шланг или дождитесь заполнения бака!");
+            }
       document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
       document.querySelectorAll(".nav-btn").forEach(x => x.classList.remove("active"));
       document.getElementById("tab-" + name).classList.add("active");
