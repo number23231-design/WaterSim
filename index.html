@@ -50,7 +50,7 @@
       background: #0f172a; color: #fff; font-size: 14px; margin-bottom: 8px; outline: none;
     }
 
-    /* Бак и шланг */
+    /* Бак и прогресс */
     .tank-bar { height: 18px; background: #0f172a; border-radius: 9px; overflow: hidden; border: 1px solid #475569; margin: 10px 0; }
     .tank-fill { height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8); transition: width 0.25s; }
 
@@ -68,16 +68,17 @@
     /* Навигация */
     .nav {
       position: fixed; bottom: 0; left: 0; right: 0; background: #1e293b;
-      border-top: 1px solid #334155; display: flex; padding: 6px 4px; z-index: 100;
+      border-top: 1px solid #334155; display: flex; padding: 6px 2px; z-index: 100;
     }
-    .nav-btn { flex: 1; text-align: center; font-size: 11px; color: var(--muted); padding: 4px 2px; cursor: pointer; }
+    .nav-btn { flex: 1; text-align: center; font-size: 10px; color: var(--muted); padding: 4px 1px; cursor: pointer; }
     .nav-btn.active { color: var(--accent); font-weight: 700; }
-    .nav-btn span { display: block; font-size: 18px; margin-bottom: 2px; }
+    .nav-btn span { display: block; font-size: 17px; margin-bottom: 2px; }
 
     #toast {
       position: fixed; top: 62px; left: 50%; transform: translateX(-50%);
       background: #334155; color: #fff; padding: 9px 14px; border-radius: 10px;
       font-size: 13px; z-index: 200; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      white-space: nowrap;
     }
   </style>
 </head>
@@ -142,27 +143,18 @@
   <!-- 3. ВКЛАДКА: ТОРГОВЕЦ -->
   <div id="tab-trader" class="tab">
     <h2>👨‍🌾 Торговец урожаем</h2>
-    <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Продавай собранный с грядок урожай за монетки.</p>
+    <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Продавай созревший и собранный урожай за монетки.</p>
     <div id="trader-list"></div>
     <button class="gold" onclick="sellAllHarvest()">💰 Продать весь урожай сразу</button>
   </div>
-  <!-- ВКЛАДКА: ЗАДАНИЯ -->
+
+  <!-- 4. ВКЛАДКА: ЗАДАНИЯ (ТОЛЬКО ДОСТИЖЕНИЯ) -->
   <div id="tab-tasks" class="tab">
-    <h2>📋 Задания и Награды</h2>
-
-    <div class="card" style="border-color: var(--accent);">
-      <h3>📢 Подписка на спонсоров</h3>
-      <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
-        Подпишись на каналы спонсоров и получи <b style="color:var(--gold)">+15 🪙</b> (доступно раз в 24 часа).
-      </p>
-      <button class="green" id="btn-task-subgram" onclick="startSubgramTask()">Выполнить (+15 🪙)</button>
-    </div>
-
-    <h3>🏆 Игровые достижения</h3>
+    <h2>🏆 Игровые задания</h2>
 
     <div class="card">
       <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-        <b>🌱 Первый урожай (1/1)</b>
+        <b>🌱 Первый урожай</b>
         <span style="color:var(--gold); font-size:12px;">+5 🪙</span>
       </div>
       <p style="font-size:12px; color:var(--muted); margin-bottom:8px;">Собери любой урожай с грядки 1 раз. Прогресс: <b id="prog-h1">0</b>/1</p>
@@ -171,7 +163,7 @@
 
     <div class="card">
       <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-        <b>🌾 Опытный фермер (15 шт.)</b>
+        <b>🌾 Опытный фермер</b>
         <span style="color:var(--gold); font-size:12px;">+25 🪙</span>
       </div>
       <p style="font-size:12px; color:var(--muted); margin-bottom:8px;">Собери урожай с грядок 15 раз. Прогресс: <b id="prog-h15">0</b>/15</p>
@@ -180,14 +172,15 @@
 
     <div class="card">
       <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-        <b>🔧 Инженер (3 апгрейда)</b>
+        <b>🔧 Инженер</b>
         <span style="color:var(--gold); font-size:12px;">+20 🪙</span>
       </div>
       <p style="font-size:12px; color:var(--muted); margin-bottom:8px;">Сделай 3 любых улучшения бака, скорости или КД. Прогресс: <b id="prog-upg3">0</b>/3</p>
       <button id="btn-ach-upg3" onclick="claimAchievement('upg3', 20)">Забрать награду</button>
     </div>
   </div>
-  <!-- 4. ВКЛАДКА: МАГАЗИН, ПРОМОКОДЫ И СТАТУС ЗАЯВОК -->
+
+  <!-- 5. ВКЛАДКА: МАГАЗИН, ПРОМОКОДЫ И СТАТУС ЗАЯВОК -->
   <div id="tab-shop" class="tab">
     <h2>🛒 Магазин и Промокоды</h2>
 
@@ -198,8 +191,8 @@
     </div>
 
     <div class="card">
-      <h3>🔫 Вывод Голды (100 🪙 = 10 G)</h3>
-      <input type="number" id="gold-coins" placeholder="Сколько монет обменять (мин. 100)" oninput="updateGoldHint()">
+      <h3>🔫 Вывод Голды (250 🪙 = 10 G)</h3>
+      <input type="number" id="gold-coins" placeholder="Сколько монет обменять (мин. 250)" oninput="updateGoldHint()">
       <div id="gold-hint" style="background:#0f172a; border:1px dashed #facc15; border-radius:10px; padding:9px; font-size:12px; color:#facc15; margin-bottom:8px; display:none;"></div>
       <input type="text" id="gold-so2-id" placeholder="Твой ID из Standoff 2">
       <input type="text" id="gold-pattern" placeholder="Паттерн скина M4 «Flock»">
@@ -211,10 +204,10 @@
       <p style="font-size:12px; color:var(--muted); margin-bottom:8px;">Введи свой <b>@username</b> и выбери пакет звёзд:</p>
       <input type="text" id="stars-target" placeholder="Твой @username в Telegram">
       <div class="grid-2">
-        <button class="star-btn" onclick="submitStarsPack(15, 300)">⭐ 15 звёзд<br><span style="color:var(--gold)">300 🪙</span></button>
-        <button class="star-btn" onclick="submitStarsPack(25, 500)">⭐ 25 звёзд<br><span style="color:var(--gold)">500 🪙</span></button>
-        <button class="star-btn" onclick="submitStarsPack(50, 1000)">⭐ 50 звёзд<br><span style="color:var(--gold)">1000 🪙</span></button>
-        <button class="star-btn" onclick="submitStarsPack(100, 2000)">⭐ 100 звёзд<br><span style="color:var(--gold)">2000 🪙</span></button>
+        <button class="star-btn" onclick="submitStarsPack(15, 1000)">⭐ 15 звёзд<br><span style="color:var(--gold)">1000 🪙</span></button>
+        <button class="star-btn" onclick="submitStarsPack(25, 1670)">⭐ 25 звёзд<br><span style="color:var(--gold)">1670 🪙</span></button>
+        <button class="star-btn" onclick="submitStarsPack(50, 3330)">⭐ 50 звёзд<br><span style="color:var(--gold)">3330 🪙</span></button>
+        <button class="star-btn" onclick="submitStarsPack(100, 6670)">⭐ 100 звёзд<br><span style="color:var(--gold)">6670 🪙</span></button>
       </div>
     </div>
 
@@ -227,7 +220,7 @@
     </div>
   </div>
 
-  <!-- 5. ВКЛАДКА: АДМИН-ПАНЕЛЬ -->
+  <!-- 6. ВКЛАДКА: АДМИН-ПАНЕЛЬ -->
   <div id="tab-admin" class="tab">
     <h2>👑 Админ-панель</h2>
 
@@ -247,31 +240,19 @@
       <div id="admin-orders-list"></div>
     </div>
   </div>
-  <!-- МОДАЛЬНОЕ ОКНО SUBGRAM (ОБЯЗАТЕЛЬНАЯ ПОДПИСКА) -->
-  <div id="subgram-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:300; padding:20px; align-items:center; justify-content:center;">
-    <div class="card" style="width:100%; max-width:400px; border:1px solid var(--accent);">
-      <h3 style="margin-bottom:6px;">📢 Обязательная подписка</h3>
-      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
-        Для оформления вывода подпишитесь на каналы наших спонсоров и нажмите «Проверить»:
-      </p>
-      <div id="subgram-links" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;"></div>
-      <button class="green" style="margin-bottom:8px;" onclick="recheckSubgram()">🔄 Проверить подписку</button>
-      <button class="gray" onclick="closeSubgramModal()">Отмена</button>
-    </div>
-  </div>
+
   <!-- Нижнее меню -->
   <div class="nav">
     <div class="nav-btn active" onclick="switchTab('hose', this)"><span>🚿</span>Шланг</div>
     <div class="nav-btn" onclick="switchTab('garden', this)"><span>🌱</span>Грядки</div>
     <div class="nav-btn" onclick="switchTab('trader', this)"><span>👨‍🌾</span>Торговец</div>
-        <div class="nav-btn" onclick="switchTab('tasks', this)"><span>📋</span>Задания</div>
+    <div class="nav-btn" onclick="switchTab('tasks', this)"><span>📋</span>Задания</div>
     <div class="nav-btn" onclick="switchTab('shop', this)"><span>🛒</span>Магазин</div>
     <div class="nav-btn" id="nav-admin" style="display:none;" onclick="switchTab('admin', this)"><span>👑</span>Админ</div>
   </div>
   <script>
-        const CONFIG = {
+    const CONFIG = {
       ADMIN_CODE: "AD2306",
-      SUBGRAM_KEY: "62ac3d6decc814e8fd4320906a2ad7b7fc1b874041283d8fa5fb3db876",
       BASE_COOLDOWN_SEC: 300,
       MIN_COOLDOWN_SEC: 180,
       FIREBASE_URL: "https://water-sim-81e61-default-rtdb.firebaseio.com"
@@ -283,11 +264,12 @@
 
     const PLOT_PRICES = new Array(0, 25, 60, 350, 1300);
 
+    // Культуры со временем созревания (growSec) после полива
     const CROPS = {
-      wheat:  { name: "Пшеница", icon: "🌾", cost: 0,  need: 1,  minCoin: 0.1, maxCoin: 1.0, float: true },
-      radish: { name: "Редиска", icon: "🏮", cost: 3,  need: 5,  minCoin: 3,   maxCoin: 5 },
-      onion:  { name: "Лук",     icon: "🧅", cost: 10, need: 12, minCoin: 10,  maxCoin: 13 },
-      tomato: { name: "Томат",   icon: "🍅", cost: 50, need: 30, minCoin: 35,  maxCoin: 80 }
+      wheat:  { name: "Пшеница", icon: "🌾", cost: 0,  need: 1,  growSec: 5,   growLabel: "5 сек",  minCoin: 0.1, maxCoin: 1.0, float: true },
+      radish: { name: "Редиска", icon: "🏮", cost: 3,  need: 5,  growSec: 30,  growLabel: "30 сек", minCoin: 3,   maxCoin: 5 },
+      onion:  { name: "Лук",     icon: "🧅", cost: 10, need: 12, growSec: 120, growLabel: "2 мин",  minCoin: 10,  maxCoin: 13 },
+      tomato: { name: "Томат",   icon: "🍅", cost: 50, need: 30, growSec: 300, growLabel: "5 мин",  minCoin: 35,  maxCoin: 80 }
     };
 
     let state = {
@@ -298,16 +280,15 @@
       speedLevel: 1,
       cdLevel: 1,
       nextHoseTime: 0,
-            nextSubTaskTime: 0,
       totalHarvests: 0,
       claimedAch: new Array(),
       bag: { wheat: 0, radish: 0, onion: 0, tomato: 0 },
       plots: new Array(
-        { unlocked: true,  crop: null, watered: 0 },
-        { unlocked: false, crop: null, watered: 0 },
-        { unlocked: false, crop: null, watered: 0 },
-        { unlocked: false, crop: null, watered: 0 },
-        { unlocked: false, crop: null, watered: 0 }
+        { unlocked: true,  crop: null, watered: 0, readyAt: 0 },
+        { unlocked: false, crop: null, watered: 0, readyAt: 0 },
+        { unlocked: false, crop: null, watered: 0, readyAt: 0 },
+        { unlocked: false, crop: null, watered: 0, readyAt: 0 },
+        { unlocked: false, crop: null, watered: 0, readyAt: 0 }
       ),
       usedPromos: new Array(),
       refundedOrders: new Array()
@@ -317,7 +298,7 @@
     let hoseTimer = null;
 
     function init() {
-      const saved = localStorage.getItem("farm_sim_v6");
+      const saved = localStorage.getItem("farm_sim_v7");
       if (saved) {
         try {
           const parsed = JSON.parse(saved);
@@ -338,7 +319,7 @@
 
     function save() {
       state.coins = Math.round(state.coins * 10) / 10;
-      localStorage.setItem("farm_sim_v6", JSON.stringify(state));
+      localStorage.setItem("farm_sim_v7", JSON.stringify(state));
       render();
     }
 
@@ -360,7 +341,7 @@
       render();
     }
 
-    // === БАК, ШЛАНГ И КД (5:00 -> 3:00) ===
+    // === БАК, ШЛАНГ И КД ===
     function getTankMax() {
       return 5 + (state.tankLevel - 1) * 5;
     }
@@ -456,7 +437,7 @@
       save();
     }
 
-    // === ГРЯДКИ ===
+    // === ГРЯДКИ С ТАЙМЕРОМ СОЗРЕВАНИЯ ===
     function buyPlot(idx) {
       const price = PLOT_PRICES[idx];
       if (state.coins < price) return notify(`❌ Нужно ${price} 🪙`);
@@ -472,6 +453,7 @@
       state.coins -= c.cost;
       state.plots[idx].crop = cropKey;
       state.plots[idx].watered = 0;
+      state.plots[idx].readyAt = 0;
       save();
     }
 
@@ -480,19 +462,31 @@
       const c = CROPS[p.crop];
       if (!c) return;
 
+      // Если полив завершён — проверяем, созрел ли урожай
       if (p.watered >= c.need) {
+        if (Date.now() < (p.readyAt || 0)) {
+          return notify("⏳ Урожай ещё созревает, подождите!");
+        }
         state.bag[p.crop] = (state.bag[p.crop] || 0) + 1;
-                state.totalHarvests = (state.totalHarvests || 0) + 1;
+        state.totalHarvests = (state.totalHarvests || 0) + 1;
         p.crop = null;
         p.watered = 0;
+        p.readyAt = 0;
         notify(`${c.icon} ${c.name} (+1 шт.) отправлена к Торговцу!`);
         save();
         return;
       }
 
+      // Полив 1 литром
       if (state.water < 1) return notify("💧 В баке нет воды! Включи шланг.");
       state.water -= 1;
       p.watered += 1;
+
+      // Как только полили нужное количество раз — запускаем таймер созревания
+      if (p.watered >= c.need) {
+        p.readyAt = Date.now() + c.growSec * 1000;
+        notify(`🌱 Полито! Созреет через ${c.growLabel}.`);
+      }
       save();
     }
 
@@ -532,28 +526,7 @@
       notify(`💰 Весь урожай (${items} шт.) продан за ${total} 🪙!`);
       save();
     }
-        // === ЗАДАНИЯ (SUBGRAM + ДОСТИЖЕНИЯ) ===
-    let isSubgramTaskMode = false;
-
-    async function startSubgramTask() {
-      if (Date.now() < (state.nextSubTaskTime || 0)) {
-        return notify("⏳ Задание уже выполнено! Попробуй позже.");
-      }
-      isSubgramTaskMode = true;
-      const ok = await checkSubgramSubscription();
-      if (ok) {
-        completeSubgramTaskReward();
-      }
-    }
-
-    function completeSubgramTaskReward() {
-      isSubgramTaskMode = false;
-      state.coins += 15;
-      state.nextSubTaskTime = Date.now() + 24 * 60 * 60 * 1000;
-      notify("🎉 Задание выполнено! Получено +15 🪙");
-      save();
-    }
-
+    // === ДОСТИЖЕНИЯ ===
     function claimAchievement(id, reward) {
       const claimed = state.claimedAch || new Array();
       if (claimed.includes(id)) return notify("✅ Награда уже получена");
@@ -571,6 +544,7 @@
       notify(`🏆 Достижение выполнено! +${reward} 🪙`);
       save();
     }
+
     // === ПРОМОКОДЫ ===
     async function redeemPromo() {
       const input = document.getElementById("promo-input");
@@ -611,12 +585,12 @@
       }
     }
 
-    // === МАГАЗИН: ГОЛДА (M4 FLOCK) И ПАКЕТЫ ЗВЁЗД ===
+    // === МАГАЗИН: ГОЛДА (250 🪙 = 10 G) И ПАКЕТЫ ЗВЁЗД (1000 🪙 = 15 ⭐) ===
     function updateGoldHint() {
       const coins = parseFloat(document.getElementById("gold-coins").value);
       const hint = document.getElementById("gold-hint");
-      if (coins && coins >= 100) {
-        const gold = (coins / 10).toFixed(2);
+      if (coins && coins >= 250) {
+        const gold = (coins / 25).toFixed(2);
         hint.style.display = "block";
         hint.innerHTML = `🔫 Выставь скин <b>M4 «Flock»</b> на рынок за <b>${gold} G</b>, укажи ниже свой ID из игры и паттерн скина.`;
       } else {
@@ -633,12 +607,12 @@
       const so2Id = idEl.value.trim();
       const pattern = patEl.value.trim();
 
-      if (!coins || coins < 100) return notify("❌ Минимум 100 🪙 для вывода Голды");
+      if (!coins || coins < 250) return notify("❌ Минимум 250 🪙 для вывода Голды");
       if (state.coins < coins) return notify("❌ Недостаточно монет");
       if (!so2Id) return notify("❌ Введите ваш ID из игры");
       if (!pattern) return notify("❌ Введите паттерн скина M4 «Flock»");
 
-      const goldAmount = (coins / 10).toFixed(2);
+      const goldAmount = (coins / 25).toFixed(2);
       const rewardText = `${goldAmount} G (M4 Flock)`;
       const targetInfo = `ID: ${so2Id} | Паттерн: ${pattern}`;
 
@@ -657,108 +631,8 @@
 
       await createFirebaseOrder("Звёзды TG", coinsCost, `${starsCount} ⭐`, target);
     }
-    let pendingOrderDraft = null;
 
     async function createFirebaseOrder(type, coins, rewardText, target) {
-      pendingOrderDraft = { type, coins, rewardText, target };
-      const ok = await checkSubgramSubscription();
-      if (ok) {
-        await finalizeOrderCreation(pendingOrderDraft);
-        pendingOrderDraft = null;
-      }
-    }
-    async function checkSubgramSubscription() {
-      const userId = tgUser.id ? Number(tgUser.id) : 0;
-      if (!userId) {
-        if (isSubgramTaskMode) {
-          notify("⚠️ Откройте игру через Telegram-бота");
-          return false;
-        }
-        return true;
-      }
-
-      try {
-        const res = await fetch("https://subgram.ru", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Auth": CONFIG.SUBGRAM_KEY
-          },
-          body: JSON.stringify({
-            UserId: userId,
-            ChatId: userId,
-            first_name: tgUser.first_name || "Player",
-            username: tgUser.username || ""
-          })
-        });
-
-        const data = await res.json();
-        const sponsors = data.additional?.sponsors || new Array();
-
-        if (isSubgramTaskMode && sponsors.length === 0 && !window._subgramOpened) {
-          notify("⏳ Спонсорских каналов пока нет (площадка на модерации)");
-          isSubgramTaskMode = false;
-          return false;
-        }
-
-        if (data.status === "ok" || sponsors.length === 0) {
-          window._subgramOpened = false;
-          return true;
-        }
-
-        window._subgramOpened = true;
-        const linksBox = document.getElementById("subgram-links");
-        linksBox.innerHTML = sponsors.map((sp, i) => {
-          const url = sp.link || sp.url || "#";
-          const title = sp.title || sp.name || `Канал спонсора #${i + 1}`;
-          return `<button onclick="openSponsorLink('${url}')">📢 ${title}</button>`;
-        }).join("");
-
-        document.getElementById("subgram-modal").style.display = "flex";
-        return false;
-      } catch (e) {
-        if (isSubgramTaskMode) {
-          notify("⚠️ Ошибка связи с Subgram. Попробуйте позже.");
-          isSubgramTaskMode = false;
-          return false;
-        }
-        return true;
-      }
-    }
-
-    function openSponsorLink(url) {
-      if (tg && url.includes("t.me")) {
-        tg.openTelegramLink(url);
-      } else {
-        window.open(url, "_blank");
-      }
-    }
-
-    function closeSubgramModal() {
-      document.getElementById("subgram-modal").style.display = "none";
-      pendingOrderDraft = null;
-    }
-    async function recheckSubgram() {
-      if (!pendingOrderDraft && !isSubgramTaskMode) return;
-      notify("⏳ Проверяем подписки...");
-      const ok = await checkSubgramSubscription();
-      if (ok) {
-        document.getElementById("subgram-modal").style.display = "none";
-        if (isSubgramTaskMode) {
-          completeSubgramTaskReward();
-        } else if (pendingOrderDraft) {
-          await finalizeOrderCreation(pendingOrderDraft);
-          pendingOrderDraft = null;
-        }
-      } else {
-        notify("❌ Вы подписались ещё не на все каналы!");
-      }
-    }
-
-    async function finalizeOrderCreation(draft) {
-      const { type, coins, rewardText, target } = draft;
-      if (state.coins < coins) return notify("❌ Недостаточно монет");
-
       state.coins -= coins;
       save();
 
@@ -781,7 +655,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(orderData)
         });
-        notify(`✅ Подписка подтверждена! Заявка на ${rewardText} отправлена!`);
+        notify(`✅ Заявка на ${rewardText} отправлена!`);
         syncMyOrders();
       } catch (e) {
         notify("⚠️ Ошибка отправки в Firebase");
@@ -936,7 +810,7 @@
       document.getElementById("ui-speed-lvl").innerText = state.speedLevel;
       document.getElementById("cost-speed").innerText = state.speedLevel * 40;
 
-      // Отрисовка апгрейда КД
+      // Апгрейд КД
       document.getElementById("ui-cd-text").innerText = formatSec(curCdSec);
       const cdBtn = document.getElementById("btn-upg-cd");
       if (curCdSec <= CONFIG.MIN_COOLDOWN_SEC) {
@@ -949,7 +823,7 @@
         cdBtn.innerText = `Уменьшить КД за ${state.cdLevel * 35} 🪙`;
       }
 
-      // Кнопка шланга и таймер КД
+      // Кнопка шланга
       const hoseBtn = document.getElementById("btn-hose-toggle");
       const cdLeft = state.nextHoseTime - Date.now();
       if (hoseRunning) {
@@ -967,8 +841,7 @@
         hoseBtn.className = "green";
         hoseBtn.innerText = "▶️ Включить шланг";
       }
-
-      // 5 грядок
+      // 5 грядок с таймерами созревания
       const plotsContainer = document.getElementById("plots-list");
       plotsContainer.innerHTML = state.plots.map((p, idx) => {
         if (!p.unlocked) {
@@ -986,29 +859,41 @@
             <div class="plot-card">
               <div style="font-size:14px; font-weight:700;">🟫 Грядка #${idx + 1} (Свободна)</div>
               <div class="grid-2">
-                <button class="crop-btn" onclick="plantCrop(${idx}, 'wheat')">🌾 Пшеница<br><span style="color:var(--muted);font-size:10px;">Бесплатно | 1л → 0.1-1🪙</span></button>
-                <button class="crop-btn" onclick="plantCrop(${idx}, 'radish')">🏮 Редиска<br><span style="color:var(--muted);font-size:10px;">3🪙 | 5л → 3-5🪙</span></button>
-                <button class="crop-btn" onclick="plantCrop(${idx}, 'onion')">🧅 Лук<br><span style="color:var(--muted);font-size:10px;">10🪙 | 12л → 10-13🪙</span></button>
-                <button class="crop-btn" onclick="plantCrop(${idx}, 'tomato')">🍅 Томат<br><span style="color:var(--muted);font-size:10px;">50🪙 | 30л → 35-80🪙</span></button>
+                <button class="crop-btn" onclick="plantCrop(${idx}, 'wheat')">🌾 Пшеница<br><span style="color:var(--muted);font-size:10px;">Бесплатно | 1л (5с) → 0.1-1🪙</span></button>
+                <button class="crop-btn" onclick="plantCrop(${idx}, 'radish')">🏮 Редиска<br><span style="color:var(--muted);font-size:10px;">3🪙 | 5л (30с) → 3-5🪙</span></button>
+                <button class="crop-btn" onclick="plantCrop(${idx}, 'onion')">🧅 Лук<br><span style="color:var(--muted);font-size:10px;">10🪙 | 12л (2м) → 10-13🪙</span></button>
+                <button class="crop-btn" onclick="plantCrop(${idx}, 'tomato')">🍅 Томат<br><span style="color:var(--muted);font-size:10px;">50🪙 | 30л (5м) → 35-80🪙</span></button>
               </div>
             </div>
           `;
         }
 
         const c = CROPS[p.crop];
-        const ready = p.watered >= c.need;
-        const pct = Math.min(100, Math.round((p.watered / c.need) * 100));
+        const wateredDone = p.watered >= c.need;
+        const growLeftMs = (p.readyAt || 0) - Date.now();
+        const isGrowing = wateredDone && growLeftMs > 0;
+        const readyToHarvest = wateredDone && growLeftMs <= 0;
+
+        let pct = Math.min(100, Math.round((p.watered / c.need) * 100));
+        let btnHtml = `<button onclick="waterOrHarvest(${idx})">💧 Полить (1 л)</button>`;
+
+        if (isGrowing) {
+          const secLeft = Math.ceil(growLeftMs / 1000);
+          pct = Math.max(0, Math.min(100, Math.round(((c.growSec - secLeft) / c.growSec) * 100)));
+          btnHtml = `<button class="gray" disabled>⏳ Созревает: ${formatSec(secLeft)}</button>`;
+        } else if (readyToHarvest) {
+          pct = 100;
+          btnHtml = `<button class="gold" onclick="waterOrHarvest(${idx})">🌾 Собрать на склад</button>`;
+        }
 
         return `
           <div class="plot-card">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <b>${c.icon} Грядка #${idx + 1}: ${c.name}</b>
-              <span style="font-size:12px; color:var(--accent);">${p.watered} / ${c.need} л</span>
+              <span style="font-size:12px; color:var(--accent);">${wateredDone ? (isGrowing ? "🌱 Растёт" : "✅ Готово") : `${p.watered} / ${c.need} л`}</span>
             </div>
-            <div class="tank-bar" style="height:10px;"><div class="tank-fill" style="width:${pct}%; background:var(--green);"></div></div>
-            <button class="${ready ? "gold" : ""}" onclick="waterOrHarvest(${idx})">
-              ${ready ? `🌾 Собрать на склад` : `💧 Полить (1 л)`}
-            </button>
+            <div class="tank-bar" style="height:10px;"><div class="tank-fill" style="width:${pct}%; background:${isGrowing ? 'var(--gold)' : 'var(--green)'};"></div></div>
+            ${btnHtml}
           </div>
         `;
       }).join("");
@@ -1028,45 +913,30 @@
           </div>
         `;
       }).join("");
-            // Отрисовка вкладки Задания
-      const subBtn = document.getElementById("btn-task-subgram");
-      if (subBtn) {
-        const subLeft = (state.nextSubTaskTime || 0) - Date.now();
-        if (subLeft > 0) {
-          const hrs = Math.floor(subLeft / 3600000);
-          const mins = Math.floor((subLeft % 3600000) / 60000).toString().padStart(2, "0");
-          subBtn.disabled = true;
-          subBtn.className = "gray";
-          subBtn.innerText = `⏳ Доступно через ${hrs}ч ${mins}м`;
+
+      // Достижения
+      const harvests = state.totalHarvests || 0;
+      const upgs = (state.tankLevel - 1) + (state.speedLevel - 1) + (state.cdLevel - 1);
+      const claimed = state.claimedAch || new Array();
+
+      document.getElementById("prog-h1").innerText = Math.min(harvests, 1);
+      document.getElementById("prog-h15").innerText = Math.min(harvests, 15);
+      document.getElementById("prog-upg3").innerText = Math.min(upgs, 3);
+
+      const updateAchBtn = (btnId, achId, done) => {
+        const b = document.getElementById(btnId);
+        if (claimed.includes(achId)) {
+          b.disabled = true; b.className = "gray"; b.innerText = "✅ Получено";
+        } else if (done) {
+          b.disabled = false; b.className = "gold"; b.innerText = "🎁 Забрать награду";
         } else {
-          subBtn.disabled = false;
-          subBtn.className = "green";
-          subBtn.innerText = "📢 Подписаться (+15 🪙)";
+          b.disabled = true; b.className = "gray"; b.innerText = "В процессе...";
         }
+      };
 
-        const harvests = state.totalHarvests || 0;
-        const upgs = (state.tankLevel - 1) + (state.speedLevel - 1) + (state.cdLevel - 1);
-        const claimed = state.claimedAch || new Array();
-
-        document.getElementById("prog-h1").innerText = Math.min(harvests, 1);
-        document.getElementById("prog-h15").innerText = Math.min(harvests, 15);
-        document.getElementById("prog-upg3").innerText = Math.min(upgs, 3);
-
-        const updateAchBtn = (btnId, achId, done) => {
-          const b = document.getElementById(btnId);
-          if (claimed.includes(achId)) {
-            b.disabled = true; b.className = "gray"; b.innerText = "✅ Получено";
-          } else if (done) {
-            b.disabled = false; b.className = "gold"; b.innerText = "🎁 Забрать награду";
-          } else {
-            b.disabled = true; b.className = "gray"; b.innerText = "В процессе...";
-          }
-        };
-
-        updateAchBtn("btn-ach-h1", "h1", harvests >= 1);
-        updateAchBtn("btn-ach-h15", "h15", harvests >= 15);
-        updateAchBtn("btn-ach-upg3", "upg3", upgs >= 3);
-      }
+      updateAchBtn("btn-ach-h1", "h1", harvests >= 1);
+      updateAchBtn("btn-ach-h15", "h15", harvests >= 15);
+      updateAchBtn("btn-ach-upg3", "upg3", upgs >= 3);
     }
 
     init();
