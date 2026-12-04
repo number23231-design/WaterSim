@@ -240,7 +240,18 @@
       <div id="admin-orders-list"></div>
     </div>
   </div>
-
+  <!-- ОКНО ОБЯЗАТЕЛЬНОЙ ПОДПИСКИ FLYER -->
+  <div id="flyer-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:300; padding:20px; align-items:center; justify-content:center;">
+    <div class="card" style="width:100%; max-width:400px; border:1px solid var(--accent);">
+      <h3 style="margin-bottom:6px;">📢 Обязательная подписка</h3>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+        Подпишитесь на каналы спонсоров, чтобы оформить вывод:
+      </p>
+      <div id="flyer-links" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;"></div>
+      <button class="green" style="margin-bottom:8px;" onclick="recheckFlyer()">🔄 Проверить подписку</button>
+      <button class="gray" onclick="closeFlyerModal()">Отмена</button>
+    </div>
+  </div>
   <!-- Нижнее меню -->
   <div class="nav">
     <div class="nav-btn active" onclick="switchTab('hose', this)"><span>🚿</span>Шланг</div>
@@ -253,6 +264,7 @@
   <script>
     const CONFIG = {
       ADMIN_CODE: "AD2306",
+            FLYER_KEY: "FL-ZnEmWw-uyuLca-fBPkTE-ELILOR",
       BASE_COOLDOWN_SEC: 300,
       MIN_COOLDOWN_SEC: 180,
       FIREBASE_URL: "https://water-sim-81e61-default-rtdb.firebaseio.com"
@@ -631,8 +643,82 @@
 
       await createFirebaseOrder("Звёзды TG", coinsCost, `${starsCount} ⭐`, target);
     }
+    let pendingOrderDraft = null;
 
     async function createFirebaseOrder(type, coins, rewardText, target) {
+      pendingOrderDraft = { type, coins, rewardText, target };
+      const ok = await checkFlyerSubscription();
+      if (ok) {
+        await finalizeOrderCreation(pendingOrderDraft);
+        pendingOrderDraft = null;
+      }
+    }
+
+    async function checkFlyerSubscription() {
+      const userId = tgUser.id ? Number(tgUser.id) : 0;
+      if (!userId) return true;
+
+      try {
+        const res = await fetch("https://flyerservice.io", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            key: CONFIG.FLYER_KEY,
+            user_id: userId,
+            language_code: tgUser.language_code || "ru"
+          })
+        });
+
+        const data = await res.json();
+        if (data.skip === true) return true;
+
+        const tasks = data.result || data.tasks || new Array();
+        if (tasks.length === 0) return true;
+
+        const linksBox = document.getElementById("flyer-links");
+        linksBox.innerHTML = tasks.map((t, i) => {
+          const url = t.link || t.url || "#";
+          const title = t.title || t.name || `Канал спонсора #${i + 1}`;
+          return `<button onclick="openFlyerLink('${url}')">📢 ${title}</button>`;
+        }).join("");
+
+        document.getElementById("flyer-modal").style.display = "flex";
+        return false;
+      } catch (e) {
+        return true;
+      }
+    }
+
+    function openFlyerLink(url) {
+      if (tg && url.includes("t.me")) {
+        tg.openTelegramLink(url);
+      } else {
+        window.open(url, "_blank");
+      }
+    }
+
+    function closeFlyerModal() {
+      document.getElementById("flyer-modal").style.display = "none";
+      pendingOrderDraft = null;
+    }
+
+    async function recheckFlyer() {
+      if (!pendingOrderDraft) return;
+      notify("⏳ Проверяем подписки...");
+      const ok = await checkFlyerSubscription();
+      if (ok) {
+        document.getElementById("flyer-modal").style.display = "none";
+        await finalizeOrderCreation(pendingOrderDraft);
+        pendingOrderDraft = null;
+      } else {
+        notify("❌ Вы подписались ещё не на все каналы!");
+      }
+    }
+
+    async function finalizeOrderCreation(draft) {
+      const { type, coins, rewardText, target } = draft;
+      if (state.coins < coins) return notify("❌ Недостаточно монет");
+
       state.coins -= coins;
       save();
 
